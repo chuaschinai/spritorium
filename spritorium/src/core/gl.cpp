@@ -55,6 +55,21 @@ void gl::TextureUpdate(gl::Texture& texture, const std::vector<uint32_t>& pixels
     glBindTexture(GL_TEXTURE_2D, 0);
 }
 
+std::vector<uint32_t> gl::FrameBufferGetPixels(GLuint id, int attachment_color_index, const Vec2& pos, const Vec2& size)
+{
+    std::vector<uint32_t> buffer(size.x * size.y);
+
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, id);
+    {
+        glReadBuffer(attachment_color_index);
+        glPixelStorei(GL_PACK_ALIGNMENT, 1);
+        glReadPixels(pos.x, pos.y, size.x, size.y, GL_RGBA, GL_UNSIGNED_INT_8_8_8_8_REV, buffer.data());
+    }
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
+
+    return buffer;
+}
+
 gl::Quad* gl::InitQuad()
 {
     Quad* q = new Quad;

@@ -33,57 +33,39 @@ namespace ImGui
         return pressed;
     }
 
-    struct DotState
+    inline bool Dot(const char* str_id, float radius, const ImVec2& pos, const ImVec2& mouse_canvas, const ImVec2& mouse_canvas_prev, float scale, ImVec2* offset)
     {
-        ImVec2 Pos;
-        ImVec2 Offset;
-        float Radius { 16.0f };
-        ImU32 Color;
-    };
-
-    struct TransformState
-    {
-        ImVec2 Pos;
-        float Scale;
-
-        DotState Dot;
-    };
-
-    inline void Dot(const char* str_id, DotState* state)
-    {
-        IM_ASSERT(state != nullptr && "Invalid dot state");
-
         ImGuiWindow* window = GetCurrentWindow();
-        if (window->SkipItems)
-            return;
 
-        ImGuiContext& g = *GImGui;
+        const ImVec2 window_pos = GetWindowPos();
 
-        ImU32 color = state->Color;
-        
-        SetCursorPos(state->Pos + state->Offset);
-        ImVec2 pos = ImGui::GetCursorScreenPos();
-        SetNextItemAllowOverlap();
-        Button(str_id, ImVec2(state->Radius * 2, state->Radius * 2));
+        const ImVec2 size(radius, radius);
+        const ImVec2 half_align = size / 2.0f;
+        ImU32 color = ImColor(255, 255, 255, 255);
 
-        pos += GetItemRectSize() / 2.0f;
+        const ImVec2 screen_pos = pos + *offset * scale;
 
-        if (IsItemActive() && IsMouseDragging(ImGuiMouseButton_Left))
+        SetCursorPos(screen_pos - window_pos - half_align);
+        bool pressed = InvisibleButton(str_id, size);
+        bool held = IsItemActive();
+
+        if (IsItemHovered())
         {
-            state->Offset += g.IO.MouseDelta;
-            color = ImColor(255, 255, 0, 255);
+            color = ImColor(100, 100, 255, 255);
         }
 
-        window->DrawList->AddCircle(pos, state->Radius, color);
-    }
+        if (held && IsMouseDragging(ImGuiMouseButton_Left, 0.0f))
+        {
+            *offset += (mouse_canvas - mouse_canvas_prev) / scale;
+            color = ImColor(100, 100, 255, 255);
+        }
 
-    inline void Transform(TransformState* s)
-    {
-        IM_ASSERT(s != nullptr && "Invalid state");
+        window->DrawList->AddCircleFilled(screen_pos, radius / 2.0f, color);
+        window->DrawList->AddCircle(screen_pos, radius / 2.0f, 0);
 
-        s->Dot.Pos = s->Pos;
+        // window->DrawList->AddLine(pos, screen_pos, ImColor(255, 0, 0));
 
-        Dot("*", &s->Dot);
+        return held;
     }
 
 }

@@ -4,6 +4,7 @@
 #include <filesystem>
 #include <fstream>
 #include <sstream>
+#include <numbers>
 
 #include <imgui.h>
 
@@ -11,6 +12,16 @@
 
 namespace util
 {
+
+    inline constexpr float PI = std::numbers::pi_v<float>;
+
+    inline constexpr float RadToDeg(float r)
+    {
+        float f = std::fmodf(r * 180.0f / PI, 360.0f);
+        return (f < 0.0f) ? f + 360.0f : f;
+    }
+
+    inline constexpr float DegToRad(float d) { return d * PI / 180.0f; }
 
 inline std::string FileFromResourcesFolder(const std::string& file) {
     std::filesystem::path path = std::filesystem::current_path();

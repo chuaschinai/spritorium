@@ -1,7 +1,9 @@
 #include "history.hpp"
 
 #include "core/pixel.hpp"
+#include "core/utils.hpp"
 #include "editor/sprite.hpp"
+#include "editor/view_transform_tool.hpp"
 #include "editor/layer.hpp" // IWYU pragma: keep
 
 namespace editor
@@ -28,6 +30,27 @@ namespace editor
     void Command_LayerStateList::Execute(HistoryCmdType type)
     {
         Document->Layers = (type == HistoryCmdType::Undo ? PrevList : NextList);
+    }
+
+    void Command_TransformCreate::Execute(HistoryCmdType type)
+    {
+        auto const layer = Document->GetLayerById(LayerId);
+
+        if (type == HistoryCmdType::Undo)
+        {
+            Transform->IsActive = false;
+
+            pixel::MakeReplace(&layer->Image, Pos, &Image, PixelFilterOp::Passthrough);
+
+            layer->Dirty.AddFull();
+        }
+        else
+        {
+            Transform->IsActive = true;
+
+            auto pixel = Bitmap({1, 1}, { C_WHITE });
+            gfx::DrawRectangle(layer, &pixel, Pos, ToVec2(Transform->GetSize()), C_BLANK, true);
+        }
     }
 
     /*

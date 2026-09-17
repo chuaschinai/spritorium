@@ -7,6 +7,7 @@
 
 #include "core/utils.hpp"
 #include "core/types.hpp"
+#include "core/matrix.hpp"
 #include "app/logger.hpp"
 #include "app/app_state.hpp"
 #include "app/im_state.hpp"
@@ -24,6 +25,9 @@ namespace editor
         , Open(true)
         , HoverCanvas(false)
         , RequestClose(false)
+        , IsStartedSelection(false)
+        , Transform(this)
+        , FrameTransform(Sprite->Size.x, Sprite->Size.y)
     {
         Name = std::format("{}##{}", sprite->Name, Id);
     }
@@ -70,6 +74,7 @@ namespace editor
 
         ImVec2 texture_pos = screenpos + Offset;
         const ImVec2 mouse_view = io.MousePos - texture_pos;
+        MouseCanvasPrev = MouseCanvas;
         MouseCanvas = ImFloor(mouse_view / GetScale());
 
         if (hover_view) {
@@ -89,6 +94,8 @@ namespace editor
             }
         }
 
+        ScreenCanvasPos = texture_pos;
+
         const ImGuiPlatformIO& platform_io = ImGui::GetPlatformIO();
         ImGui::PushClipRect(screenpos, screenpos + Avail, false);
         {
@@ -99,6 +106,11 @@ namespace editor
             drawlist->AddCallback(platform_io.DrawCallback_SetSamplerLinear);
         }
         ImGui::PopClipRect();
+
+        /*
+        * Update view tools
+        */
+        ToolsUpdate(drawlist, hover_view);
 
         // over view
         ImGui::SetCursorPos(cursor_start + style.FramePadding);
@@ -116,8 +128,6 @@ namespace editor
             ImGui::SetItemTooltip("Centralize");
         }
         ImGui::EndChild();
-
-        // ImGui::Transform(&TransformController);
 
 #ifdef DEBUG
         char debug_info[128];
@@ -155,12 +165,46 @@ namespace editor
 
     void ViewContext::FrameUpdate()
     {
-        const gl::Shader& s = g.FindShader("canvas");
-
         auto* brush = g.Tools->CurrentBrush.get();
+
+        if (Transform.IsActive)
+        {
+            const gl::Shader& t = g.FindShader("transform");
+
+            gl::FrameBufferBind(FrameTransform.ID);
+            {
+                glViewport(0, 0, FrameTransform.Width, FrameTransform.Height);
+                glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
+                glClear(GL_COLOR_BUFFER_BIT);
+
+                const ImVec2 pos = Transform.Bounds.Min;
+                const ImVec2 size = Transform.Bounds.GetSize();
+                const ImVec2 h_size = size * 0.5;
+
+                gl::Mat3 S = gl::Scale(h_size.x, h_size.y);
+                gl::Mat3 R = gl::Rotate(Transform.Angle);
+                gl::Mat3 T = gl::Translate(pos.x + h_size.x, pos.y + h_size.y);
+
+                gl::Mat3 model = T * R * S;
+                gl::Mat3 ortho = gl::Ortho(Sprite->Size.x, Sprite->Size.y);
+                gl::Mat3 mvp = ortho * model;
+
+                t.Use();
+                t.SetUniformMatrix3fv("uMVP", &mvp.m0);
+                t.SetUniform2f("uResolution", FrameTransform.Width, FrameTransform.Height);
+                
+                glActiveTexture(GL_TEXTURE0);
+                glBindTexture(GL_TEXTURE_2D, Transform.GetTextureId());
+
+                gl::RenderQuad();
+            }
+            gl::FrameBufferUnbind();
+        }
 
         gl::FrameBufferBind(Frame0.ID);
         {
+            const gl::Shader& s = g.FindShader("canvas");
+
             glViewport(0, 0, Frame0.Width, Frame0.Height);
 
             s.Use();
@@ -178,13 +222,158 @@ namespace editor
             s.SetUniform2f("uBrushPos", MouseCanvas.x, MouseCanvas.y);
             s.SetUniform2f("uBrushAlignment", brush->Offset.x, brush->Offset.y);
 
+            s.SetUniform1i("uTransformIsActive", Transform.IsActive ? 1 : 0);
+            s.SetUniform1i("uTransformTexture", 2);
+
             glActiveTexture(GL_TEXTURE0);
             glBindTexture(GL_TEXTURE_2D, Sprite->GetRenderer(RenderType::Canvas).TextureID);
             glActiveTexture(GL_TEXTURE1);
             glBindTexture(GL_TEXTURE_2D, brush->GetTexture());
 
+            if (Transform.IsActive)
+            {
+                glActiveTexture(GL_TEXTURE2);
+                glBindTexture(GL_TEXTURE_2D, FrameTransform.TextureID);
+            }
+
             gl::RenderQuad();
         }
         gl::FrameBufferUnbind();
+    }
+
+    void ViewContext::ToolsUpdate(ImDrawList* drawlist, bool hover_view)
+    {
+        const auto& active_tool = g.Tools->ActiveTool;
+
+        if (active_tool == ToolType::Selection && hover_view)
+        {
+            if (!IsStartedSelection && ImGui::IsMouseClicked(ImGuiMouseButton_Left))
+            {
+                IsStartedSelection = true;
+                StartSelection = MouseCanvas;
+                spto::Info("ue");
+            }
+
+            if (IsStartedSelection && ImGui::IsMouseDown(ImGuiMouseButton_Left))
+            {
+                ImVec2 max = MouseCanvas;
+
+                Selection.Min.x = StartSelection.x;
+                if (StartSelection.x > max.x)
+                {
+                    Selection.Min.x += 1.0f;
+                    Selection.Max.x = max.x;
+                } else Selection.Max.x = max.x + 1.0f;
+
+                Selection.Min.y = StartSelection.y;
+                if (StartSelection.y > max.y)
+                {
+                    Selection.Min.y += 1.0f;
+                    Selection.Max.y = max.y;
+                } else Selection.Max.y = max.y + 1.0f;
+            }
+
+            if (IsStartedSelection && ImGui::IsMouseReleased(ImGuiMouseButton_Left))
+            {
+                IsStartedSelection = false;
+
+                ImVec2 temp_min = Selection.Min;
+                Selection.Min = ImMin(Selection.Min, Selection.Max);
+                Selection.Max = ImMax(temp_min, Selection.Max);
+
+                Selection.Min = ImClamp(Selection.Min, ImVec2(), ToImVec2(Sprite->Size) - ImVec2(1.0f, 1.0f));
+                Selection.Max = ImClamp(Selection.Max, ImVec2(1.0f, 1.0f), ToImVec2(Sprite->Size));
+
+                const auto active_layer = Sprite->GetActiveLayer();
+
+                Vec2 s_min = ToVec2(Selection.Min);
+                Vec2 s_max = ToVec2(Selection.Max);
+
+                // create part of layer
+                Bitmap prev_part = active_layer->Image.Crop(Vec4(s_min, s_max));
+                
+                // destroy part of layer
+                auto pixel = Bitmap({1, 1}, { C_WHITE });
+                gfx::DrawRectangle(active_layer, &pixel, s_min, s_max, C_BLANK, true);
+                
+                // Bitmap next_part = active_layer->Image.Crop(Vec4(s_min, s_max));
+                // Sprite->History.Commit(std::make_unique<editor::Command_SpriteDraw>(
+                //     Sprite.get(),
+                //     active_layer->Id,
+                //     s_min,
+                //     prev_part,
+                //     next_part
+                // ));
+
+                Sprite->History.Commit(std::make_unique<editor::Command_TransformCreate>(
+                    Sprite.get(),
+                    &Transform,
+                    active_layer->Id,
+                    s_min,
+                    prev_part
+                ));
+
+                Transform.InitFromBitmap(prev_part, Selection.Min);
+
+                g.Tools->SetActive(ToolType::Transform);
+            }
+
+            if (IsStartedSelection)
+                drawlist->AddRect(ScreenCanvasPos + Selection.Min * GetScale(), ScreenCanvasPos + Selection.Max * GetScale(), ImColor(255, 0, 0));
+        }
+
+        if (Transform.IsActive)
+        {
+            Transform.Render();
+        }
+
+        if (active_tool == ToolType::Transform)
+        {
+            // cancel transform
+            if (Transform.IsActive && ImGui::IsKeyPressed(ImGuiKey_Escape))
+            {
+                IsStartedSelection = false;
+                Transform.IsActive = false;
+                g.Tools->SetActive(ToolType::Selection);
+            }
+
+            if (Transform.IsApply)
+            {
+                IsStartedSelection = false;
+                g.Tools->SetActive(ToolType::Selection);
+
+                const ImRect normal_bounds = Transform.GetNormalBound();
+                const ImVec2 size = normal_bounds.GetSize();
+                
+                std::vector<uint32_t> buffer = gl::FrameBufferGetPixels(
+                    FrameTransform.ID,
+                    GL_COLOR_ATTACHMENT0,
+                    ToVec2(normal_bounds.Min),
+                    ToVec2(size)
+                );
+
+                int nx = static_cast<int>(normal_bounds.Min.x);
+                int ny = static_cast<int>(normal_bounds.Min.y);
+
+                const auto active_layer = Sprite->GetActiveLayer();
+
+                for (int y = 0; y < size.y; y++)
+                {
+                    for (int x = 0; x < size.x; x++)
+                    {
+                        int idx = (y * size.x + x);
+
+                        uint8_t alpha = ColorGetAlpha(buffer[idx]);
+
+                        if (alpha == 0)
+                            continue;
+
+                        active_layer->SetPixel(nx + x, ny + y, buffer[idx]);
+                    }
+                }
+
+                // TODO: history here using active_layer->Dirty
+            }
+        }
     }
 }

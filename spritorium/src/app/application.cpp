@@ -88,6 +88,7 @@ Application::Application()
     g.LoadShaderFromData("subwhite", gl::fragSubwhite());
     g.LoadShaderFromData("composite", gl::fragComposite());
     g.LoadShaderFromData("canvas", gl::fragCanvas());
+    g.LoadShaderFromData("transform", gl::fragTransform(), gl::vertTransform());
 
 #ifdef DEBUG
     const int w = 128;
@@ -217,7 +218,7 @@ void Application::Run()
 
         dc->RenderProcess();
 
-        const int flags = (dc->IsUnsavedDocument ? ImGuiWindowFlags_UnsavedDocument : 0) | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoScrollbar;
+        const int flags = (dc->IsUnsavedDocument ? ImGuiWindowFlags_UnsavedDocument : 0) | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse;
         if (!ImGui::Begin(view->GetName(), &view->Open, flags))
         {
             ImGui::End();

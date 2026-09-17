@@ -15,7 +15,9 @@ enum class ToolType
     Rectangle,
     Ellipse,
     Pipette,
-    Bucket
+    Bucket,
+    Selection,
+    Transform
 };
 
 enum class BrushShape
@@ -34,6 +36,8 @@ inline const char* GetNameFromToolType(ToolType tool_type)
         case ToolType::Ellipse: return "Ellipse";
         case ToolType::Pipette: return "Pipette";
         case ToolType::Bucket: return "Bucket";
+        case ToolType::Selection: return "Selection";
+        case ToolType::Transform: return "Transform";
     }
 }
 

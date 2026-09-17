@@ -12,6 +12,7 @@ namespace editor
 {
 
 struct Sprite;
+struct ViewTransformTool;
 struct LayerContext;
 
 enum class HistoryCmdType { Undo, Redo };
@@ -72,6 +73,25 @@ struct Command_LayerStateList : public HistoryCommand
     Sprite* Document;
     std::vector<RefLayer> PrevList;
     std::vector<RefLayer> NextList;
+};
+
+struct Command_TransformCreate : public HistoryCommand
+{
+    Command_TransformCreate(Sprite* document, ViewTransformTool* transform, int layer_id,  const Vec2& pos, const Bitmap& image)
+    : Document(document)
+    , Transform(transform)
+    , LayerId(layer_id)
+    , Pos(pos)
+    , Image(image)
+    {}
+
+    void Execute(HistoryCmdType type) override;
+
+    Sprite* Document;
+    ViewTransformTool* Transform;
+    int LayerId;
+    Vec2 Pos;
+    Bitmap Image;
 };
 
 struct HistorySystem

@@ -18,6 +18,8 @@ ToolManager::ToolManager()
     NewTool(ToolType::Ellipse, std::make_unique<tool::Ellipse>());
     NewTool(ToolType::Pipette, std::make_unique<tool::Pipette>());
     NewTool(ToolType::Bucket, std::make_unique<tool::Bucket>());
+    NewTool(ToolType::Selection, std::make_unique<tool::Selection>());
+    NewTool(ToolType::Transform, std::make_unique<tool::Transform>());
 
     CurrentBrush = CreateBrushCircle(BrushSize, Color);
 }
@@ -25,7 +27,10 @@ ToolManager::ToolManager()
 void ToolManager::SetActive(ToolType type)
 {
     ActiveTool = type;
-    if (type == ToolType::Pipette || type == ToolType::Bucket)
+    if (type == ToolType::Pipette ||
+        type == ToolType::Bucket ||
+        type == ToolType::Selection ||
+        type == ToolType::Transform)
     {
         if (!SavedPrevBrush)
         {

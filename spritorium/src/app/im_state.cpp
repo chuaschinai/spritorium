@@ -331,6 +331,17 @@ void ImState::RenderFooter()
         ImGui::Text(ICON_FA_ARROW_POINTER " (%.0f, %.0f)", view->MouseCanvas.x, view->MouseCanvas.y);
         ImGui::Text(ICON_FA_MAGNIFYING_GLASS " %.2fx", view->GetScale());
 
+        if (view->Transform.IsActive)
+        {
+            char str_transform[32];
+            ImFormatString(str_transform, 32, ICON_FA_RULER_COMBINED " (%d, %d) - " ICON_FA_ROTATE " %d",
+                static_cast<int>(view->Transform.GetSize().x),
+                static_cast<int>(view->Transform.GetSize().y),
+                static_cast<int>(view->Transform.Angle * 180.0f / std::numbers::pi_v<float>)
+            );
+            ImGui::Text("%s", str_transform);
+        }
+
         char str_ver[16];
         ImFormatString(str_ver, 16, "v%s", AppVersion);
 
@@ -381,6 +392,11 @@ void ImState::RenderToolMenu() {
     if (ImGui::ButtonIconSelected(ICON_FA_BUCKET, tools->ActiveTool == ToolType::Bucket, "Bucket"))
     {
         tools->SetActive(ToolType::Bucket);
+    }
+
+    if (ImGui::ButtonIconSelected(ICON_FA_SQUARE_FULL"##selection", tools->ActiveTool == ToolType::Selection, "Selection"))
+    {
+        tools->SetActive(ToolType::Selection);
     }
 
     ImGui::End();

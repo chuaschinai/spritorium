@@ -5,6 +5,8 @@
 #include <glad/glad.h>
 #include <spdlog/spdlog.h>
 
+#include "core/types.hpp"
+
 namespace gl
 {
 
@@ -70,6 +72,7 @@ namespace gl
 
     inline void FrameBufferBind(GLuint id) { glBindFramebuffer(GL_FRAMEBUFFER, id); }
     inline void FrameBufferUnbind() { glBindFramebuffer(GL_FRAMEBUFFER, 0); }
+    std::vector<uint32_t> FrameBufferGetPixels(GLuint id, int attachment_color_index, const Vec2& pos, const Vec2& size);
 
     void TextureUpdate(gl::Texture& texture, const std::vector<uint32_t>& pixels, int x, int y, int w, int h);
 

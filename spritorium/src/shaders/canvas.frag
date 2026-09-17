@@ -17,6 +17,9 @@ uniform vec2 uBrushSize;
 uniform vec2 uBrushPos;
 uniform vec2 uBrushAlignment;
 
+uniform int uTransformIsActive;
+uniform sampler2D uTransformTexture;
+
 void main() {
     vec2 tex_uv = uTexSize / uResolution;
     vec2 canvas_offset = uPos / uResolution;
@@ -31,11 +34,19 @@ void main() {
 
     uv = (uv - canvas_offset) / (tex_uv * uScale);
     
+    vec4 tex_transform = vec4(0.0);
     if (uv.x >= 0.0 && uv.x <= 1.0 && uv.y >= 0.0 && uv.y <= 1.0)
     {
         vec4 tex = texture(uTex0, uv);
         if (tex.a > 0.0)
             color = tex.rgb;
+
+        // transform
+        if (uTransformIsActive == 1)
+        {
+            tex_transform = texture(uTransformTexture, uv);
+            color = mix(color, tex_transform.rgb, tex_transform.a);
+        }
     }
     else
     {

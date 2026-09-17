@@ -82,4 +82,7 @@ struct Bucket final : public ToolBase
     void MousePressed(const SpriteContext& ctx, const KeyState& key, RGBA& color) override;
 };
 
+struct Selection final : public ToolBase {};
+struct Transform final : public ToolBase {};
+
 }
