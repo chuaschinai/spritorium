@@ -8,7 +8,7 @@
 namespace gl
 {
 
-    static bool GL_ShaderCheckStatus(GLuint shader, int type)
+    static bool gl_shader_check_status(GLuint shader, int type)
     {
         GLint result;
         
@@ -25,7 +25,7 @@ namespace gl
         return result;
     }
 
-    static bool GL_ProgramCheckStatus(GLuint program)
+    static bool gl_program_check_status(GLuint program)
     {
         GLint result;
         glGetProgramiv(program, GL_LINK_STATUS, &result);
@@ -39,29 +39,29 @@ namespace gl
         return result;
     }
 
-    static GLuint CreateShader(std::string_view str, int type)
+    static GLuint create_shader(std::string_view str, int type)
     {
         const GLchar* rawstr = reinterpret_cast<const GLchar*>(str.data());
         
         GLuint sh = glCreateShader(type);
         glShaderSource(sh, 1, &rawstr, nullptr);
         glCompileShader(sh);
-        GL_ShaderCheckStatus(sh, type);
+        gl_shader_check_status(sh, type);
         return sh;
     }
 
     Shader::Shader(std::string_view vertex, std::string_view fragment)
     {
-        const GLuint sh_v = CreateShader(vertex, GL_VERTEX_SHADER);
-        const GLuint sh_f = CreateShader(fragment, GL_FRAGMENT_SHADER);
+        const GLuint sh_v = create_shader(vertex, GL_VERTEX_SHADER);
+        const GLuint sh_f = create_shader(fragment, GL_FRAGMENT_SHADER);
 
         GLuint program = glCreateProgram();
         glAttachShader(program, sh_v);
         glAttachShader(program, sh_f);
         glLinkProgram(program);
-        GL_ProgramCheckStatus(program);
+        gl_program_check_status(program);
 
-        Id = program;
+        id = program;
 
         glDetachShader(program, sh_v);
         glDetachShader(program, sh_f);

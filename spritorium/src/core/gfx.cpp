@@ -3,7 +3,7 @@
 #include "editor/layer.hpp" // IWYU pragma: keep
 #include "app/logger.hpp"
 
-static void InitFrameBuffer(GLuint* id, GLuint* texture, int width, int height)
+static void init_frame_buffer(GLuint* id, GLuint* texture, int width, int height)
 {
     GLuint fb_id, tex_id;
     glGenFramebuffers(1, &fb_id);
@@ -36,134 +36,134 @@ static void InitFrameBuffer(GLuint* id, GLuint* texture, int width, int height)
 namespace gfx
 {
     FrameBuffer::FrameBuffer()
-        : Width(1)
-        , Height(1)
+        : width(1)
+        , height(1)
     {
-        InitFrameBuffer(&ID, &TextureID, 1, 1);
+        init_frame_buffer(&id, &texture_id, 1, 1);
     }
 
     FrameBuffer::FrameBuffer(int width, int height)
-        : Width(width)
-        , Height(height)
+        : width(width)
+        , height(height)
     {
-        InitFrameBuffer(&ID, &TextureID, width, height);
+        init_frame_buffer(&id, &texture_id, width, height);
     }
 
     FrameBuffer::~FrameBuffer()
     {
-        glDeleteTextures(1, &TextureID);
-        glDeleteFramebuffers(1, &ID);
+        glDeleteTextures(1, &texture_id);
+        glDeleteFramebuffers(1, &id);
     }
 
-    void FrameBuffer::Resize(const Vec2& size)
+    void FrameBuffer::resize(const Vec2& size)
     {
-        if (Width == size.x && Height == size.y)
+        if (width == size.x && height == size.y)
         {
             return;
         }
 
         if (size.x < 1 || size.y < 1)
         {
-            spto::Warn("FrameBuffer try resize to negative value!");
-            Width = 1;
-            Height = 1;
+            spto::warn("FrameBuffer try resize to negative value!");
+            width = 1;
+            height = 1;
         }
         else
         {
-            Width = size.x;
-            Height = size.y;
+            width = size.x;
+            height = size.y;
         }
 
-        glBindTexture(GL_TEXTURE_2D, TextureID);
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, Width, Height, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+        glBindTexture(GL_TEXTURE_2D, texture_id);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
         glBindTexture(GL_TEXTURE_2D, 0);
     }
 
-    static Vec4 CalcDirtyArea(Bitmap* brush, const Vec2& pA, const Vec2& pB)
+    static Vec4 calc_dirty_area(Bitmap* brush, const Vec2& p_a, const Vec2& p_b)
     {
-        const Vec2 offset = brush->Size / 2;
+        const Vec2 offset = brush->size / 2;
 
         return {
-            std::min(pA.x, pB.x) - offset.x,
-            std::min(pA.y, pB.y) - offset.y,
-            std::max(pA.x, pB.x) + offset.x,
-            std::max(pA.y, pB.y) + offset.y
+            std::min(p_a.x, p_b.x) - offset.x,
+            std::min(p_a.y, p_b.y) - offset.y,
+            std::max(p_a.x, p_b.x) + offset.x,
+            std::max(p_a.y, p_b.y) + offset.y
         };
     }
 
-    void DrawLine(editor::RefLayer layer, Bitmap* brush, const Vec2& pA, const Vec2& pB, RGBA color)
+    void draw_line(editor::RefLayer layer, Bitmap* brush, const Vec2& p_a, const Vec2& p_b, RGBA color)
     {
-        pixel::MakeLine(&layer->Image, brush, pA, pB, color);
+        pixel::make_line(&layer->image, brush, p_a, p_b, color);
 
-        const Vec4 area = CalcDirtyArea(brush, pA, pB);
+        const Vec4 area = calc_dirty_area(brush, p_a, p_b);
 
-        layer->Dirty.AddArea(area);
+        layer->dirty.add_area(area);
     }
 
-    void DrawRectangle(editor::RefLayer layer, Bitmap* brush, const Vec2& pA, const Vec2& pB, RGBA color, bool filled)
+    void draw_rectangle(editor::RefLayer layer, Bitmap* brush, const Vec2& p_a, const Vec2& p_b, RGBA color, bool filled)
     {
-        pixel::MakeRectangle(&layer->Image, brush, pA, pB, color, false);
+        pixel::make_rectangle(&layer->image, brush, p_a, p_b, color, false);
         
         if (filled)
         {
-            const Vec2 offset = brush->Size / 2;
-            pixel::MakeRectangle(&layer->Image, brush, pA + offset, pB - offset, color, true);
+            const Vec2 offset = brush->size / 2;
+            pixel::make_rectangle(&layer->image, brush, p_a + offset, p_b - offset, color, true);
         }
 
-        const Vec4 area = CalcDirtyArea(brush, pA, pB);
+        const Vec4 area = calc_dirty_area(brush, p_a, p_b);
 
-        layer->Dirty.AddArea(area);
+        layer->dirty.add_area(area);
     }
 
-    void DrawEllipse(editor::RefLayer layer, Bitmap* brush, const Vec2& pA, const Vec2& pB, RGBA color, bool filled)
+    void draw_ellipse(editor::RefLayer layer, Bitmap* brush, const Vec2& p_a, const Vec2& p_b, RGBA color, bool filled)
     {
-        pixel::MakeEllipse(&layer->Image, brush, pA, pB, color, filled);
+        pixel::make_ellipse(&layer->image, brush, p_a, p_b, color, filled);
 
-        const Vec4 area = CalcDirtyArea(brush, pA, pB);
+        const Vec4 area = calc_dirty_area(brush, p_a, p_b);
 
-        layer->Dirty.AddArea(area);
+        layer->dirty.add_area(area);
     }
 
-    void DrawFloodFill(editor::RefLayer layer, const Vec2& pos, RGBA color, int tolerance)
+    void draw_flood_fill(editor::RefLayer layer, const Vec2& pos, RGBA color, int tolerance)
     {
-        uint32_t oc = layer->GetPixel(pos.x, pos.y);
+        uint32_t oc = layer->get_pixel(pos.x, pos.y);
         if (oc == color){ return; }
 
         Vec2 op = pos;
         
-        std::queue<Vec2> Q;
-        Q.push(pos);
+        std::queue<Vec2> q;
+        q.push(pos);
 
-        const Vec4 area(0, 0, layer->Size.x - 1, layer->Size.y - 1);
+        const Vec4 area(0, 0, layer->size.x - 1, layer->size.y - 1);
 
-        while (!Q.empty())
+        while (!q.empty())
         {
-            const Vec2 p = Q.front();
-            Q.pop();
+            const Vec2 p = q.front();
+            q.pop();
             op = p;
-            uint32_t pixel = layer->GetPixel(p.x, p.y);
-            if (PointInsideRect(op, area) && pixel == oc)
+            uint32_t pixel = layer->get_pixel(p.x, p.y);
+            if (point_inside_rect(op, area) && pixel == oc)
             {
-                layer->SetPixel(p.x, p.y, color);
+                layer->set_pixel(p.x, p.y, color);
                 
-                Q.push({ p.x - 1, p.y });
-                Q.push({ p.x + 1, p.y });
-                Q.push({ p.x, p.y - 1 });
-                Q.push({ p.x, p.y + 1 });
+                q.push({ p.x - 1, p.y });
+                q.push({ p.x + 1, p.y });
+                q.push({ p.x, p.y - 1 });
+                q.push({ p.x, p.y + 1 });
             }
         }
     }
 
-    void DrawFill(editor::RefLayer layer, RGBA color)
+    void draw_fill(editor::RefLayer layer, RGBA color)
     {
-        pixel::MakeFill(&layer->Image, color);
-        layer->Dirty.AddFull();
+        pixel::make_fill(&layer->image, color);
+        layer->dirty.add_full();
     }
 
-    void MergeLayer(editor::RefLayer layer_target, editor::RefLayer layer_source, PixelFilterOp filter_op)
+    void merge_layer(editor::RefLayer layer_target, editor::RefLayer layer_source, PixelFilterOp filter_op)
     {
-        pixel::MakeMerge(&layer_target->Image, &layer_source->Image, filter_op);
-        layer_target->Dirty.AddFull();
+        pixel::make_merge(&layer_target->image, &layer_source->image, filter_op);
+        layer_target->dirty.add_full();
     }
 
 }

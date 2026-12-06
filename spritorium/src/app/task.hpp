@@ -14,74 +14,74 @@ namespace spto
     struct ITask
     {
         virtual ~ITask() = default;
-        virtual void Execute() = 0;
+        virtual void execute() = 0;
     };
 
     struct TaskManager
     {
-        void Push(std::unique_ptr<ITask> cmd) { Tasks.push(std::move(cmd)); }
-        void Process()
+        void push(std::unique_ptr<ITask> cmd) { tasks.push(std::move(cmd)); }
+        void process()
         {
-            while (!Tasks.empty())
+            while (!tasks.empty())
             {
-                Tasks.front()->Execute();
-                Tasks.pop();
+                tasks.front()->execute();
+                tasks.pop();
             }
         }
 
     private:
-        std::queue<std::unique_ptr<ITask>> Tasks;
+        std::queue<std::unique_ptr<ITask>> tasks;
     };
 
     /*
     * Defined tasks
     */
 
-    struct Task_DestroyView final : public ITask
+    struct TaskDestroyView final : public ITask
     {
-        int Id;
+        int id;
 
-        Task_DestroyView(int id) : Id(id) {}
+        TaskDestroyView(int id) : id(id) {}
         
-        void Execute() override;
+        void execute() override;
     };
 
-    struct Task_LoadDocument final : public ITask
+    struct TaskLoadDocument final : public ITask
     {
-        io::DocumentRecord Record;
-        std::string Filepath;
+        io::DocumentRecord record;
+        std::string filepath;
 
-        Task_LoadDocument(io::DocumentRecord record, const std::string& filepath) : Record(record), Filepath(filepath) {}
+        TaskLoadDocument(io::DocumentRecord record, const std::string& filepath) : record(record), filepath(filepath) {}
 
-        void Execute() override;
+        void execute() override;
     };
 
-    struct Task_SaveDocument final : public ITask
+    struct TaskSaveDocument final : public ITask
     {
-        editor::RefSprite Document;
-        std::string Filepath;
+        editor::RefSprite document;
+        std::string filepath;
 
-        Task_SaveDocument(editor::RefSprite document, const std::string& filepath) : Document(document), Filepath(filepath) {}
+        TaskSaveDocument(editor::RefSprite document, const std::string& filepath) : document(document), filepath(filepath) {}
 
-        void Execute() override;
+        void execute() override;
     };
 
-    struct Task_DestroyDocument final : public ITask
+    struct TaskDestroyDocument final : public ITask
     {
-        editor::RefSprite Document;
+        editor::RefSprite document;
 
-        Task_DestroyDocument(editor::RefSprite document) : Document(document) {}
+        TaskDestroyDocument(editor::RefSprite document) : document(document) {}
 
-        void Execute() override;
+        void execute() override;
     };
 
-    struct Task_LoadImageFromDisk final : public ITask
+    struct TaskLoadImageFromDisk final : public ITask
     {
-        Bitmap Image;
-        std::string Filename;
+        Bitmap image;
+        std::string filename;
 
-        Task_LoadImageFromDisk(const std::string& filepath, const std::string& filename) : Image(filepath), Filename(filename) {}
+        TaskLoadImageFromDisk(const std::string& filepath, const std::string& filename) : image(filepath), filename(filename) {}
 
-        void Execute() override;
+        void execute() override;
     };
 }

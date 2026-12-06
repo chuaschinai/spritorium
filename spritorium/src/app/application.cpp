@@ -26,7 +26,7 @@
 
 Application::Application()
 {
-    LoggerInit();
+    logger_init();
 
     if (!SDL_Init(SDL_INIT_VIDEO)) {
         throw std::runtime_error(
@@ -41,8 +41,8 @@ Application::Application()
 
     SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
 
-    g.Window = SDL_CreateWindow("Spritorium", 1024, 768, SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIDDEN | SDL_WINDOW_HIGH_PIXEL_DENSITY);
-    if (!g.Window)
+    g_ctx.window = SDL_CreateWindow("Spritorium", 1366, 768, SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIDDEN | SDL_WINDOW_HIGH_PIXEL_DENSITY);
+    if (!g_ctx.window)
     {
         SDL_Quit();
         throw std::runtime_error(
@@ -50,26 +50,26 @@ Application::Application()
         );
     }
 
-    g.GL = SDL_GL_CreateContext(g.Window);
-    if (!g.GL)
+    g_ctx.gl_context = SDL_GL_CreateContext(g_ctx.window);
+    if (!g_ctx.gl_context)
     {
-        SDL_DestroyWindow(g.Window);
+        SDL_DestroyWindow(g_ctx.window);
         SDL_Quit();
         throw std::runtime_error(
             std::string("SDL_GL_CreateContext failed: ") + SDL_GetError()
         );
     }
 
-    SDL_GL_MakeCurrent(g.Window, g.GL);
+    SDL_GL_MakeCurrent(g_ctx.window, g_ctx.gl_context);
     SDL_GL_SetSwapInterval(0);
 
-    SDL_SetWindowPosition(g.Window, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
-    SDL_ShowWindow(g.Window);
+    SDL_SetWindowPosition(g_ctx.window, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
+    SDL_ShowWindow(g_ctx.window);
 
     if (!gladLoadGLLoader((GLADloadproc)SDL_GL_GetProcAddress))
     {
-        SDL_GL_DestroyContext(g.GL);
-        SDL_DestroyWindow(g.Window);
+        SDL_GL_DestroyContext(g_ctx.gl_context);
+        SDL_DestroyWindow(g_ctx.window);
         SDL_Quit();
         
         throw std::runtime_error(
@@ -77,23 +77,24 @@ Application::Application()
         );
     }
 
-    gl::SetupOpenGLDebugging();
-    gl::g_quad.reset(gl::InitQuad());
+    gl::setup_open_gl_debugging();
+    gl::g_quad.reset(gl::init_quad());
 
-    gIm = std::make_unique<ImState>(g.Window, g.GL);
+    g_im = std::make_unique<ImState>(g_ctx.window, g_ctx.gl_context);
 
-    g.Tools = std::make_unique<ToolManager>();
+    g_ctx.tools = std::make_unique<ToolManager>();
 
-    g.LoadShaderFromData("blit", gl::fragBlit());
-    g.LoadShaderFromData("subwhite", gl::fragSubwhite());
-    g.LoadShaderFromData("composite", gl::fragComposite());
-    g.LoadShaderFromData("canvas", gl::fragCanvas());
+    g_ctx.load_shader_from_data("blit", gl::frag_blit());
+    g_ctx.load_shader_from_data("subwhite", gl::frag_subwhite());
+    g_ctx.load_shader_from_data("composite", gl::frag_composite());
+    g_ctx.load_shader_from_data("canvas", gl::frag_canvas());
+    g_ctx.load_shader_from_data("blit_brush", gl::frag_blit_brush());
 
 #ifdef DEBUG
     const int w = 128;
     const int h = 128;
-    const auto canvas = g.CreateSprite("Example", w, h);
-    const auto layer = canvas->CreateLayer();
+    const auto canvas = g_ctx.create_sprite("Example", w, h);
+    const auto layer = canvas->create_layer();
     for (int y = 0; y < h; ++y)
     {
         for (int x = 0; x < w; ++x)
@@ -101,33 +102,33 @@ Application::Application()
             uint8_t r = (uint8_t)(x^y);
             uint8_t g = (uint8_t)(y);
             uint8_t b = (uint8_t)(x);
-            layer->SetPixel(x, y, { r, g, b });
+            layer->set_pixel(x, y, { r, g, b });
         }
     }
 #endif
 }
 
-void Application::Begin()
+void Application::begin()
 {
-    FpsStart = std::chrono::high_resolution_clock::now();
+    fps_start = std::chrono::high_resolution_clock::now();
 }
 
-void Application::End()
+void Application::end()
 {
-    if (g.UncappedFramerate) { return; }
+    if (g_ctx.uncapped_framerate) { return; }
 
     const auto fps_end = std::chrono::high_resolution_clock::now();
-    const std::chrono::duration<double, std::milli> elapsed { fps_end - FpsStart };
+    const std::chrono::duration<double, std::milli> elapsed { fps_end - fps_start };
 
-    if (elapsed < FpsTarget) {
-        const auto remaining { FpsTarget - elapsed };
+    if (elapsed < fps_target) {
+        const auto remaining { fps_target - elapsed };
         SDL_DelayPrecise(std::chrono::duration_cast<std::chrono::nanoseconds>(remaining).count());
     }
 }
 
-void Application::Run()
+void Application::run()
 {
-    Begin();
+    begin();
 
     SDL_Event event;
     while (SDL_PollEvent(&event))
@@ -136,202 +137,208 @@ void Application::Run()
         switch (event.type)
         {
             case SDL_EVENT_QUIT:
-                g.AppCloseRequest.RequestClose = true;
-                if (g.Sprites.empty())
+                g_ctx.app_close_request.request_close = true;
+                if (g_ctx.sprites.empty())
                 {
-                    g.IsRunning = false;
+                    g_ctx.is_running = false;
                 }
                 else
                 {
-                    for (const auto& view : g.Views)
+                    for (const auto& view : g_ctx.views)
                     {
-                        g.AppCloseRequest.AddViewIdToClose(view->Id);
+                        g_ctx.app_close_request.add_view_id_to_close(view->id);
                     }
                 }
             break;
             case SDL_EVENT_WINDOW_RESIZED:
             {
                 int w, h;
-                SDL_GetWindowSize(g.Window, &w, &h);
+                SDL_GetWindowSize(g_ctx.window, &w, &h);
                 glViewport(0, 0, w, h);
             } break;
         }
     }
     
-    gIm->RenderNewFrame();
+    g_im->render_new_frame();
 
     /*
      * ImGui Default Windows
      */
-    gIm->RenderMainMenu();
-    gIm->RenderSubMenu();
-    gIm->RenderFooter();
-    gIm->RenderToolMenu();
-    gIm->RenderLayers();
-    gIm->RenderColorPicker();
-    gIm->RenderDebug();
-    gIm->RenderModalCreateNewCanvas();
-    gIm->RenderModalSaveBeforeClose();
-    gIm->RenderModalExportImage();
+    g_im->render_main_menu();
+    g_im->render_sub_menu();
+    g_im->render_footer();
+    g_im->render_tool_menu();
+    g_im->render_layers();
+    g_im->render_color_picker();
+    g_im->render_debug();
+    g_im->render_modal_create_new_canvas();
+    g_im->render_modal_save_before_close();
+    g_im->render_modal_export_image();
 
-    if (g.DemoWindow)
+    if (g_ctx.demo_window)
     {
-        ImGui::ShowDemoWindow(&g.DemoWindow);
+        ImGui::ShowDemoWindow(&g_ctx.demo_window);
     }
 
     static ImGuiIO& io = ImGui::GetIO();
 
     // Pending close views
-    if (!g.AppCloseRequest.IsEmpty())
+    if (!g_ctx.app_close_request.is_empty())
     {
-        const int view_id = g.AppCloseRequest.GetTopId();
+        const int view_id = g_ctx.app_close_request.get_top_id();
 
-        if (const auto& view = g.GetViewById(view_id))
+        if (const auto& view = g_ctx.get_view_by_id(view_id))
         {
-            if (!view->Sprite->IsUnsavedDocument)
+            if (!view->sprite->is_unsaved_document)
             {
-                g.CreateTask<spto::Task_DestroyView>(view_id);
-                g.CreateTask<spto::Task_DestroyDocument>(view->Sprite);
-                g.AppCloseRequest.PendingViewIdsToClose.pop_back();
-                gIm->ModalOpen_SaveBeforeClose = false;
+                g_ctx.create_task<spto::TaskDestroyView>(view_id);
+                g_ctx.create_task<spto::TaskDestroyDocument>(view->sprite);
+                g_ctx.app_close_request.pending_view_ids_to_close.pop_back();
+                g_im->modal_open_save_before_close = false;
             }
             else
             {
-                gIm->ModalOpen_SaveBeforeClose = true;
+                g_im->modal_open_save_before_close = true;
             }
         }
     }
     else
     {
-        gIm->ModalOpen_SaveBeforeClose = false;
-        if (g.AppCloseRequest.RequestClose)
+        g_im->modal_open_save_before_close = false;
+        if (g_ctx.app_close_request.request_close)
         {
-            g.IsRunning = false;
+            g_ctx.is_running = false;
         }
     }
 
     // Render views/documents
-    for (const auto& view : g.Views) 
+    for (const auto& view : g_ctx.views) 
     {
-        const auto& dc = view->Sprite;
+        const auto& dc = view->sprite;
 
-        dc->RenderProcess();
+        dc->render_process();
 
-        const int flags = (dc->IsUnsavedDocument ? ImGuiWindowFlags_UnsavedDocument : 0) | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoScrollbar;
-        if (!ImGui::Begin(view->GetName(), &view->Open, flags))
+        const int flags = (dc->is_unsaved_document ? ImGuiWindowFlags_UnsavedDocument : 0) | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoScrollbar;
+        if (!ImGui::Begin(view->get_name(), &view->open, flags))
         {
             ImGui::End();
             continue;
         }
 
-        if (!view->Open)
+        if (!view->open)
         {
-            if (dc->IsUnsavedDocument)
+            if (dc->is_unsaved_document)
             {
-                g.AppCloseRequest.AddViewIdToClose(view->Id);
-                view->Open = true;
+                g_ctx.app_close_request.add_view_id_to_close(view->id);
+                view->open = true;
             }
             else
             {
-                g.CreateTask<spto::Task_DestroyView>(view->Id);
-                g.CreateTask<spto::Task_DestroyDocument>(view->Sprite);
+                g_ctx.create_task<spto::TaskDestroyView>(view->id);
+                g_ctx.create_task<spto::TaskDestroyDocument>(view->sprite);
             }
         }
                 
-        const bool interact = view->Render();
+        const bool interact = view->render();
         
         if (interact)
         {
-            g.SelectView(view->Id);
+            g_ctx.select_view(view->id);
         }
 
         ImGui::End();
     }
 
     // CTRL + S (quick save)
-    if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_S) && !g.Sprites.empty())
+    if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_S) && !g_ctx.sprites.empty())
     {
-        auto sprite = g.GetCurrentSprite();
+        auto sprite = g_ctx.get_current_sprite();
 
-        if (sprite->Filepath.empty())
+        if (sprite->filepath.empty())
         {
             auto ptr = std::make_unique<editor::RefSprite>(sprite);
 
             dl::DialogFileSaveContext ctx
             {
-                .Userdata = ptr.release(),
-                .Success = [](const std::string& filepath, const std::string&, void* userdata)
+                .userdata = ptr.release(),
+                .success = [](const std::string& filepath, const std::string&, void* userdata)
                 {
                     editor::RefSprite* sprite = static_cast<editor::RefSprite*>(userdata);
-                    g.CreateTask<spto::Task_SaveDocument>(*sprite, filepath);
+                    g_ctx.create_task<spto::TaskSaveDocument>(*sprite, filepath);
                     delete sprite;
                 },
-                .Filters = {{"Spritorium Files", "spto"}}
+                .filters = {{"Spritorium Files", "spto"}}
             };
 
-            dl::FileSave(ctx);
+            dl::file_save(ctx);
         }
         else
         {
-            if (io::WriteDocumentOnDisk(sprite->Filepath, sprite))
+            if (io::write_document_on_disk(sprite->filepath, sprite))
             {
-                sprite->IsUnsavedDocument = false;
+                sprite->is_unsaved_document = false;
             }
         }
     }
 
-    if (const editor::ViewContext* active_view = g.GetCurrentView())
+    if (const editor::ViewContext* active_view = g_ctx.get_current_view())
     {
         if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_Z))
         {
-            active_view->Sprite->History.Undo();
+            active_view->sprite->history.undo();
         }
         
         if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_Y))
         {
-            active_view->Sprite->History.Redo();
+            active_view->sprite->history.redo();
         }
 
-        static SpriteContext ctx {};
-        ctx.Sprite = active_view->Sprite;
-        ctx.Mouse = Vec2(active_view->MouseCanvas.x, active_view->MouseCanvas.y);
-        ctx.IsMouseMove = (io.MouseDelta.x != 0 || io.MouseDelta.y);
-        ctx.Hover = active_view->HoverCanvas;
-        ctx.CurrentBrush = g.Tools->CurrentBrush.get();
+        g_ctx.canvas_context.sprite = active_view->sprite;
+        g_ctx.canvas_context.mouse = Vec2(active_view->mouse_canvas.x, active_view->mouse_canvas.y);
+        g_ctx.canvas_context.is_mouse_move = (io.MouseDelta.x != 0 || io.MouseDelta.y);
+        g_ctx.canvas_context.hover = active_view->hover_canvas;
+        g_ctx.canvas_context.current_brush = g_ctx.tools->current_brush.get();
+
+        // static SpriteContext ctx {};
+        // ctx.sprite = active_view->sprite;
+        // ctx.mouse = Vec2(active_view->mouse_canvas.x, active_view->mouse_canvas.y);
+        // ctx.is_mouse_move = (io.MouseDelta.x != 0 || io.MouseDelta.y);
+        // ctx.hover = active_view->hover_canvas;
+        // ctx.current_brush = g_ctx.tools->current_brush.get();
 
         static KeyState key {};
-        key.Shift = io.KeyShift;
-        key.Ctrl = io.KeyCtrl;
+        key.shift = io.KeyShift;
+        key.ctrl = io.KeyCtrl;
 
-        auto* tool = g.Tools->GetActiveTool();
+        auto* tool = g_ctx.tools->get_active_tool();
         assert(tool && "GetActiveTool returning invalid pointer data!");
 
         ImGuiContext* imctx = ImGui::GetCurrentContext();
 
-        if (imctx->HoveredWindow == active_view->MyImGuiWindow)
+        if (imctx->HoveredWindow == active_view->my_im_gui_window)
         {
             if (ImGui::IsMouseClicked(ImGuiMouseButton_Left))
             {
-                tool->MousePressed(ctx, key, g.Tools->Color);
-                g.CurrentDrawingView = active_view->MyImGuiWindow;
+                tool->mouse_pressed(g_ctx.canvas_context, key, g_ctx.tools->color);
+                g_ctx.current_drawing_view = active_view->my_im_gui_window;
             }
         }
         
-        if (g.CurrentDrawingView == active_view->MyImGuiWindow)
+        if (g_ctx.current_drawing_view == active_view->my_im_gui_window)
         {
-            if (imctx->ActiveIdWindow == active_view->MyImGuiWindow)
+            if (imctx->ActiveIdWindow == active_view->my_im_gui_window)
             {
                 if (ImGui::IsMouseDown(ImGuiMouseButton_Left))
                 {
-                    tool->MouseDown(ctx, key, g.Tools->Color);
+                    tool->mouse_down(g_ctx.canvas_context, key, g_ctx.tools->color);
                 }
             }
             
             if (ImGui::IsMouseReleased(ImGuiMouseButton_Left))
             {
-                tool->MouseReleased(ctx, key, g.Tools->Color);
-                g.CurrentDrawingView = nullptr;
-                active_view->Sprite->IsUnsavedDocument = true;
+                tool->mouse_released(g_ctx.canvas_context, key, g_ctx.tools->color);
+                g_ctx.current_drawing_view = nullptr;
+                active_view->sprite->is_unsaved_document = true;
             }
         }
 
@@ -340,21 +347,21 @@ void Application::Run()
     glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT);
 
-    gIm->RenderFrame();
+    g_im->render_frame();
 
-    g.ProcessTasks();
+    g_ctx.process_tasks();
 
-    SDL_GL_SwapWindow(g.Window);
+    SDL_GL_SwapWindow(g_ctx.window);
 
-    End();
+    end();
 }
 
 Application::~Application()
 {
-    g.Views.clear();
-    g.Sprites.clear();
-    g.Shaders.clear();
-    g.Tools.reset();
+    g_ctx.views.clear();
+    g_ctx.sprites.clear();
+    g_ctx.shaders.clear();
+    g_ctx.tools.reset();
 
     if (ImGui::GetCurrentContext())
     {
@@ -363,14 +370,14 @@ Application::~Application()
         ImGui::DestroyContext();
     }
 
-    if (g.GL)
+    if (g_ctx.gl_context)
     {
-        SDL_GL_DestroyContext(g.GL);
+        SDL_GL_DestroyContext(g_ctx.gl_context);
     }
 
-    if (g.Window)
+    if (g_ctx.window)
     {
-        SDL_DestroyWindow(g.Window);
+        SDL_DestroyWindow(g_ctx.window);
     }
     
     SDL_Quit();

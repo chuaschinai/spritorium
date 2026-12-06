@@ -6,7 +6,7 @@
 namespace ImGui
 {
 
-    inline bool ButtonIconSelected(const char* icon, bool selected, const char* tooltip = nullptr)
+    inline bool button_icon_selected(const char* icon, bool selected, const char* tooltip = nullptr)
     {
         ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetColorU32(ImVec4()));
         ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImGui::GetColorU32(ImGuiCol_HeaderActive));
@@ -35,21 +35,21 @@ namespace ImGui
 
     struct DotState
     {
-        ImVec2 Pos;
-        ImVec2 Offset;
-        float Radius { 16.0f };
-        ImU32 Color;
+        ImVec2 pos;
+        ImVec2 offset;
+        float radius { 16.0f };
+        ImU32 color;
     };
 
     struct TransformState
     {
-        ImVec2 Pos;
-        float Scale;
+        ImVec2 pos;
+        float scale;
 
-        DotState Dot;
+        DotState dot;
     };
 
-    inline void Dot(const char* str_id, DotState* state)
+    inline void dot(const char* str_id, DotState* state)
     {
         IM_ASSERT(state != nullptr && "Invalid dot state");
 
@@ -57,33 +57,33 @@ namespace ImGui
         if (window->SkipItems)
             return;
 
-        ImGuiContext& g = *GImGui;
+        ImGuiContext& imgui_ctx = *GImGui;
 
-        ImU32 color = state->Color;
+        ImU32 color = state->color;
         
-        SetCursorPos(state->Pos + state->Offset);
+        SetCursorPos(state->pos + state->offset);
         ImVec2 pos = ImGui::GetCursorScreenPos();
         SetNextItemAllowOverlap();
-        Button(str_id, ImVec2(state->Radius * 2, state->Radius * 2));
+        Button(str_id, ImVec2(state->radius * 2, state->radius * 2));
 
         pos += GetItemRectSize() / 2.0f;
 
         if (IsItemActive() && IsMouseDragging(ImGuiMouseButton_Left))
         {
-            state->Offset += g.IO.MouseDelta;
+            state->offset += imgui_ctx.IO.MouseDelta;
             color = ImColor(255, 255, 0, 255);
         }
 
-        window->DrawList->AddCircle(pos, state->Radius, color);
+        window->DrawList->AddCircle(pos, state->radius, color);
     }
 
-    inline void Transform(TransformState* s)
+    inline void transform(TransformState* s)
     {
         IM_ASSERT(s != nullptr && "Invalid state");
 
-        s->Dot.Pos = s->Pos;
+        s->dot.pos = s->pos;
 
-        Dot("*", &s->Dot);
+        dot("*", &s->dot);
     }
 
 }

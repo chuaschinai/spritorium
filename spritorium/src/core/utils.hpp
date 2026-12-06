@@ -12,7 +12,7 @@
 namespace util
 {
 
-inline std::string FileFromResourcesFolder(const std::string& file) {
+inline std::string file_from_resources_folder(const std::string& file) {
     std::filesystem::path path = std::filesystem::current_path();
     return path.string() + "/resources/" + file;
 }
@@ -24,7 +24,7 @@ namespace fs = std::filesystem;
  *
  * If a not extension found, this return the entire path
  */
-inline std::string GetExtensionFromPath(const std::string& path) { return path.substr(path.find_last_of('.') + 1); }
+inline std::string get_extension_from_path(const std::string& path) { return path.substr(path.find_last_of('.') + 1); }
 
 inline std::string read_file(const std::string& path) {
     if (!fs::exists(path)) {
@@ -62,13 +62,13 @@ inline std::string read_file(const std::string& path) {
 }
 
 // interop with ImGui
-inline ImVec2 ToImVec2(const Vec2& v) { return ImVec2(v.x, v.y); }
-inline Vec2 ToVec2(const ImVec2& v) { return Vec2(v.x, v.y); }
+inline ImVec2 to_im_vec2(const Vec2& v) { return ImVec2(v.x, v.y); }
+inline Vec2 to_vec2(const ImVec2& v) { return Vec2(v.x, v.y); }
 
 namespace spto
 {
 
-inline int GetID() {
+inline int get_id() {
     static int id = 0;
     return id++;
 }

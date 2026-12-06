@@ -5,21 +5,21 @@
 namespace tool
 {
 
-    void Ellipse::MouseDown(const SpriteContext& ctx, const KeyState& key, RGBA& color)
+    void Ellipse::mouse_down(SpriteContext& ctx, const KeyState& key, RGBA& color)
     {
-        const auto sprite = ctx.Sprite.lock();
+        const auto sprite = ctx.sprite.lock();
         if (!sprite) { return; }
 
-        gfx::DrawFill(sprite->GetScratchLayer(), C_BLANK);
+        gfx::draw_fill(sprite->get_scratch_layer(), C_BLANK);
 
-        const Vec2 d = ctx.Mouse - MouseStart;
+        const Vec2 d = ctx.mouse - mouse_start;
         
-        const Vec2 offset = ctx.CurrentBrush->Size / 2;
+        const Vec2 offset = ctx.current_brush->size / 2;
 
-        Vec2 pA = Vec2Min(MouseStart, ctx.Mouse) - offset;
-        Vec2 pB = Vec2Max(MouseStart, ctx.Mouse) - offset;
+        Vec2 p_a = vec2_min(mouse_start, ctx.mouse) - offset;
+        Vec2 p_b = vec2_max(mouse_start, ctx.mouse) - offset;
 
-        if (key.Shift)
+        if (key.shift)
         {
             const int dx_abs = std::abs(d.x);
             const int dy_abs = std::abs(d.y);
@@ -27,22 +27,22 @@ namespace tool
             if (dx_abs < dy_abs)
             {
                 if (d.y > 0)
-                    pB.y = pA.y + dx_abs;
+                    p_b.y = p_a.y + dx_abs;
                 else
-                    pA.y = pB.y - dx_abs;
+                    p_a.y = p_b.y - dx_abs;
             }
             else {
                 if (d.x > 0)
-                    pB.x = pA.x + dy_abs;
+                    p_b.x = p_a.x + dy_abs;
                 else
-                    pA.x = pB.x - dy_abs;
+                    p_a.x = p_b.x - dy_abs;
             }
         }
 
-        gfx::DrawEllipse(sprite->GetScratchLayer(), &ctx.CurrentBrush->Image, pA, pB, color, key.Ctrl);
+        gfx::draw_ellipse(sprite->get_scratch_layer(), &ctx.current_brush->image, p_a, p_b, color, key.ctrl);
 
-        Area.z = ctx.Mouse.x;
-        Area.w = ctx.Mouse.y;
+        area.z = ctx.mouse.x;
+        area.w = ctx.mouse.y;
     }
 
 }

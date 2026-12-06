@@ -7,63 +7,63 @@
 namespace tool
 {
 
-    void Rectangle::MousePressed(const SpriteContext& ctx, const KeyState& key, RGBA& color)
+    void Rectangle::mouse_pressed(SpriteContext& ctx, const KeyState& key, RGBA& color)
     {
-        const auto sprite = ctx.Sprite.lock();
+        const auto sprite = ctx.sprite.lock();
         if (!sprite) { return; }
 
-        MouseStart = ctx.Mouse;
+        mouse_start = ctx.mouse;
 
-        Area.x = MouseStart.x;
-        Area.y = MouseStart.y;
-        MaxSize = sprite->Size;
+        area.x = mouse_start.x;
+        area.y = mouse_start.y;
+        max_size = sprite->size;
     }
 
-    void Rectangle::MouseReleased(const SpriteContext& ctx, const KeyState& key, RGBA& color)
+    void Rectangle::mouse_released(SpriteContext& ctx, const KeyState& key, RGBA& color)
     {
-        const auto sprite = ctx.Sprite.lock();
+        const auto sprite = ctx.sprite.lock();
         if (!sprite) { return; }
 
         // swap braided area
-        if (Area.x > Area.z) { std::swap(Area.x, Area.z); }
-        if (Area.y > Area.w) { std::swap(Area.y, Area.w); }
+        if (area.x > area.z) { std::swap(area.x, area.z); }
+        if (area.y > area.w) { std::swap(area.y, area.w); }
 
-        const Vec4 rect = CalcAreaWithBrush(*ctx.CurrentBrush);
+        const Vec4 rect = calc_area_with_brush(*ctx.current_brush);
 
-        if (!RectsOverlaps(rect, Vec4(Vec2(), sprite->Size)))
+        if (!rects_overlaps(rect, Vec4(Vec2(), sprite->size)))
         {
             return;
         }
 
-        Bitmap* const image = &sprite->GetActiveLayer()->Image;
-        const Bitmap prev_image = image->Crop(rect);
+        Bitmap* const image = &sprite->get_active_layer()->image;
+        const Bitmap prev_image = image->crop(rect);
 
-        gfx::MergeLayer(sprite->GetActiveLayer(), sprite->GetScratchLayer(), PixelFilterOp::None);
-        gfx::DrawFill(sprite->GetScratchLayer(), C_BLANK);
+        gfx::merge_layer(sprite->get_active_layer(), sprite->get_scratch_layer(), PixelFilterOp::None);
+        gfx::draw_fill(sprite->get_scratch_layer(), C_BLANK);
 
-        const Bitmap next_image = image->Crop(rect);
-        sprite->History.Commit(std::make_unique<editor::Command_SpriteDraw>(
+        const Bitmap next_image = image->crop(rect);
+        sprite->history.commit(std::make_unique<editor::CommandSpriteDraw>(
             sprite.get(),
-            sprite->GetActiveLayer()->Id,
+            sprite->get_active_layer()->id,
             Vec2(rect.x, rect.y),
             prev_image,
             next_image
         ));
     }
 
-    void Rectangle::MouseDown(const SpriteContext& ctx, const KeyState& key, RGBA& color)
+    void Rectangle::mouse_down(SpriteContext& ctx, const KeyState& key, RGBA& color)
     {
-        const auto sprite = ctx.Sprite.lock();
+        const auto sprite = ctx.sprite.lock();
         if (!sprite) { return; }
 
-        gfx::DrawFill(sprite->GetScratchLayer(), C_BLANK);
+        gfx::draw_fill(sprite->get_scratch_layer(), C_BLANK);
 
-        const Vec2 d = ctx.Mouse - MouseStart;
+        const Vec2 d = ctx.mouse - mouse_start;
 
-        Vec2 pA = Vec2Min(MouseStart, ctx.Mouse);
-        Vec2 pB = Vec2Max(MouseStart, ctx.Mouse);
+        Vec2 p_a = vec2_min(mouse_start, ctx.mouse);
+        Vec2 p_b = vec2_max(mouse_start, ctx.mouse);
 
-        if (key.Shift)
+        if (key.shift)
         {
             const int dx_abs = std::abs(d.x);
             const int dy_abs = std::abs(d.y);
@@ -71,24 +71,24 @@ namespace tool
             if (dx_abs < dy_abs)
             {
                 if (d.y > 0)
-                    pB.y = pA.y + dx_abs;
+                    p_b.y = p_a.y + dx_abs;
                 else
-                    pA.y = pB.y - dx_abs;
+                    p_a.y = p_b.y - dx_abs;
             }
             else {
                 if (d.x > 0)
-                    pB.x = pA.x + dy_abs;
+                    p_b.x = p_a.x + dy_abs;
                 else
-                    pA.x = pB.x - dy_abs;
+                    p_a.x = p_b.x - dy_abs;
             }
         }
 
-        pB += Vec2(1, 1);
+        p_b += Vec2(1, 1);
 
-        gfx::DrawRectangle(sprite->GetScratchLayer(), &ctx.CurrentBrush->Image, pA, pB, color, key.Ctrl);
+        gfx::draw_rectangle(sprite->get_scratch_layer(), &ctx.current_brush->image, p_a, p_b, color, key.ctrl);
 
-        Area.z = ctx.Mouse.x;
-        Area.w = ctx.Mouse.y;
+        area.z = ctx.mouse.x;
+        area.w = ctx.mouse.y;
     }
 
 }

@@ -1,40 +1,40 @@
 #include "tool_base.hpp"
 
-Vec4 ToolBase::CalcAreaWithBrush(const Brush& brush)
+Vec4 ToolBase::calc_area_with_brush(const Brush& brush)
 {
-    if (brush.Size == Vec2(1, 1))
+    if (brush.size == Vec2(1, 1))
     {
-        if (Area.x < 0) { Area.x = 0; }
-        if (Area.y < 0) { Area.y = 0; }
-        return Vec4(Area.x, Area.y, Area.z + 1, Area.w + 1);
+        if (area.x < 0) { area.x = 0; }
+        if (area.y < 0) { area.y = 0; }
+        return Vec4(area.x, area.y, area.z + 1, area.w + 1);
     }
 
-    const Vec2 m(brush.Size.x % 2, brush.Size.y % 2);
+    const Vec2 m(brush.size.x % 2, brush.size.y % 2);
 
-    Area.x = std::max(std::min(Area.x, Area.x - brush.Offset.x), 0);
-    Area.y = std::max(std::min(Area.y, Area.y - brush.Offset.y), 0);
-    Area.z = std::min(std::max(Area.z, Area.z + brush.Offset.x + m.x), MaxSize.x);
-    Area.w = std::min(std::max(Area.w, Area.w + brush.Offset.y + m.y), MaxSize.y);
+    area.x = std::max(std::min(area.x, area.x - brush.offset.x), 0);
+    area.y = std::max(std::min(area.y, area.y - brush.offset.y), 0);
+    area.z = std::min(std::max(area.z, area.z + brush.offset.x + m.x), max_size.x);
+    area.w = std::min(std::max(area.w, area.w + brush.offset.y + m.y), max_size.y);
 
-    return Area;
+    return area;
 }
 
-void ToolBase::StartPoint(const Vec2& size)
+void ToolBase::start_point(const Vec2& size)
 {
-    Area.x = size.x; Area.y = size.y;
-    Area.z = Area.w = 0;
-    MaxSize = size;
+    area.x = size.x; area.y = size.y;
+    area.z = area.w = 0;
+    max_size = size;
 }
 
-void ToolBase::AddPoint(const Vec2& pos)
+void ToolBase::add_point(const Vec2& pos, const Brush& brush)
 {
-    Area.x = std::min(Area.x, pos.x);
-    Area.y = std::min(Area.y, pos.y);
-    Area.z = std::max(Area.z, pos.x);
-    Area.w = std::max(Area.w, pos.y);
+    area.x = std::min(area.x, pos.x);
+    area.y = std::min(area.y, pos.y);
+    area.z = std::max(area.z, pos.x);
+    area.w = std::max(area.w, pos.y);
 
-    if (Area.x < 0) Area.x = 0;
-    if (Area.y < 0) Area.y = 0;
-    if (Area.z > MaxSize.x) Area.z = MaxSize.x;
-    if (Area.w > MaxSize.y) Area.w = MaxSize.y;
+    if (area.x < 0) area.x = 0;
+    if (area.y < 0) area.y = 0;
+    if (area.z > max_size.x) area.z = max_size.x;
+    if (area.w > max_size.y) area.w = max_size.y;
 }

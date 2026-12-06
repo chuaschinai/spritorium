@@ -24,7 +24,7 @@ enum class BrushShape
     Circle
 };
 
-inline const char* GetNameFromToolType(ToolType tool_type)
+inline const char* get_name_from_tool_type(ToolType tool_type)
 {
     switch (tool_type)
     {
@@ -40,26 +40,26 @@ inline const char* GetNameFromToolType(ToolType tool_type)
 class ToolManager
 {
 public:
-    RGBA Color;
-    ToolType ActiveTool;
-    std::unique_ptr<Brush> CurrentBrush;
-    int BrushSize;
-    BrushShape ActiveBrushShape;
+    RGBA color;
+    ToolType active_tool;
+    std::unique_ptr<Brush> current_brush;
+    int brush_size;
+    BrushShape active_brush_shape;
 
     ToolManager();
 
-    void SetActive(ToolType type);
-    ToolBase* GetActiveTool() const;
-    void SetBrushShape(BrushShape shape);
-    void SetBrushSize(int size);
-    void SetBrushColor(const RGBA& color);
-    void BrushUpdate();
+    void set_active(ToolType type);
+    ToolBase* get_active_tool() const;
+    void set_brush_shape(BrushShape shape);
+    void set_brush_size(int size);
+    void set_brush_color(const RGBA& color_in);
+    void brush_update();
     
 private:
-    int PrevBrushSize;
-    bool SavedPrevBrush;
+    int prev_brush_size;
+    bool saved_prev_brush;
 
-    void NewTool(ToolType type, std::unique_ptr<ToolBase> tool) { ToolMap[type] = std::move(tool); }
+    void new_tool(ToolType type, std::unique_ptr<ToolBase> tool) { tool_map[type] = std::move(tool); }
 
-    std::unordered_map<ToolType, std::unique_ptr<ToolBase>> ToolMap;
+    std::unordered_map<ToolType, std::unique_ptr<ToolBase>> tool_map;
 };

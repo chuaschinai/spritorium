@@ -5,56 +5,56 @@
 namespace tool
 {
 
-    void Eraser::MouseReleased(const SpriteContext& ctx, const KeyState& key, RGBA& color)
+    void Eraser::mouse_released(SpriteContext& ctx, const KeyState& key, RGBA& color)
     {
-        const auto sprite = ctx.Sprite.lock();
+        const auto sprite = ctx.sprite.lock();
         if (!sprite) { return; }
 
         // swap braided area
-        if (Area.x > Area.z) { std::swap(Area.x, Area.z); }
-        if (Area.y > Area.w) { std::swap(Area.y, Area.w); }
+        if (area.x > area.z) { std::swap(area.x, area.z); }
+        if (area.y > area.w) { std::swap(area.y, area.w); }
 
-        if (!RectsOverlaps(Area, Vec4(Vec2(), sprite->Size)))
+        if (!rects_overlaps(area, Vec4(Vec2(), sprite->size)))
         {
             return;
         }
 
-        const Vec4 rect = CalcAreaWithBrush(*ctx.CurrentBrush);
+        const Vec4 rect = calc_area_with_brush(*ctx.current_brush);
 
-        Bitmap* const image = &sprite->GetActiveLayer()->Image;
-        Bitmap prev_image = image->Crop(rect);
+        Bitmap* const image = &sprite->get_active_layer()->image;
+        Bitmap prev_image = image->crop(rect);
 
-        gfx::MergeLayer(sprite->GetActiveLayer(), sprite->GetScratchLayer(), PixelFilterOp::WhiteErase);
-        gfx::DrawFill(sprite->GetScratchLayer(), C_BLANK);
+        gfx::merge_layer(sprite->get_active_layer(), sprite->get_scratch_layer(), PixelFilterOp::WhiteErase);
+        gfx::draw_fill(sprite->get_scratch_layer(), C_BLANK);
 
-        Bitmap next_image = image->Crop(rect);
-        sprite->History.Commit(std::make_unique<editor::Command_SpriteDraw>(
+        Bitmap next_image = image->crop(rect);
+        sprite->history.commit(std::make_unique<editor::CommandSpriteDraw>(
             sprite.get(),
-            sprite->GetActiveLayer()->Id,
+            sprite->get_active_layer()->id,
             Vec2(rect.x, rect.y),
             prev_image,
             next_image
         ));
     }
 
-    void Eraser::MouseDown(const SpriteContext& ctx, const KeyState& key, RGBA& color)
+    void Eraser::mouse_down(SpriteContext& ctx, const KeyState& key, RGBA& color)
     {
-        const auto sprite = ctx.Sprite.lock();
+        const auto sprite = ctx.sprite.lock();
         if (!sprite) { return; }
 
-        if (key.Shift)
+        if (key.shift)
         {
-            gfx::DrawFill(sprite->GetScratchLayer(), C_BLANK);
+            gfx::draw_fill(sprite->get_scratch_layer(), C_BLANK);
         }
 
-        gfx::DrawLine(sprite->GetScratchLayer(), &ctx.CurrentBrush->Image, MouseStart, ctx.Mouse, C_WHITE);
+        gfx::draw_line(sprite->get_scratch_layer(), &ctx.current_brush->image, mouse_start, ctx.mouse, C_WHITE);
 
-        if (!key.Shift)
+        if (!key.shift)
         {
-            MouseStart = ctx.Mouse;
+            mouse_start = ctx.mouse;
         }
         
-        AddPoint(ctx.Mouse);
+        add_point(ctx.mouse, *ctx.current_brush);
     }
 
 }

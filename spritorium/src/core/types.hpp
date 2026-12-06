@@ -25,7 +25,7 @@ struct Vec2
     constexpr Vec2(int x, int y) : x(x), y(y) {}
     constexpr Vec2(const Vec2& v) : x(v.x), y(v.y) {}
     
-    int GetArea() const { return x * y; }
+    int get_area() const { return x * y; }
 };
 
 inline bool operator==(const Vec2& lhs, const Vec2& rhs) { return lhs.x == rhs.x && lhs.y == rhs.y; }
@@ -36,8 +36,8 @@ inline Vec2 operator+(const Vec2& lhs, const Vec2& rhs) { return Vec2(lhs.x + rh
 inline Vec2 operator-(const Vec2& lhs, const Vec2& rhs) { return Vec2(lhs.x - rhs.x, lhs.y - rhs.y); }
 inline Vec2 operator/(const Vec2& lhs, int val) { return Vec2(lhs.x / 2, lhs.y / 2); }
 
-inline Vec2 Vec2Min(const Vec2& a, const Vec2& b) { return Vec2( std::min(a.x, b.x), std::min(a.y, b.y)); }
-inline Vec2 Vec2Max(const Vec2& a, const Vec2& b) { return Vec2( std::max(a.x, b.x), std::max(a.y, b.y)); }
+inline Vec2 vec2_min(const Vec2& a, const Vec2& b) { return Vec2( std::min(a.x, b.x), std::min(a.y, b.y)); }
+inline Vec2 vec2_max(const Vec2& a, const Vec2& b) { return Vec2( std::max(a.x, b.x), std::max(a.y, b.y)); }
 
 struct Vec4
 {
@@ -48,15 +48,15 @@ struct Vec4
     constexpr Vec4(const Vec2& a, const Vec2& b) : x(a.x), y(a.y), z(b.x), w(b.y) {}
     constexpr Vec4(const Vec4& r) : x(r.x), y(r.y), z(r.z), w(r.w) {}
 
-    int GetWidth() const { return z - x; }
-    int GetHeight() const { return w - y; }
+    int get_width() const { return z - x; }
+    int get_height() const { return w - y; }
 };
 
 inline bool operator==(const Vec4& lhs, const Vec4& rhs) { return lhs.x == rhs.x && lhs.y == rhs.y && lhs.z == rhs.z && lhs.w == rhs.w; }
 
-inline bool PointInsideRect(const Vec2& p, const Vec4& v) { return (p.x >= v.x && p.x <= v.z && p.y >= v.y && p.y <= v.w); }
+inline bool point_inside_rect(const Vec2& p, const Vec4& v) { return (p.x >= v.x && p.x <= v.z && p.y >= v.y && p.y <= v.w); }
 
-inline bool RectsOverlaps(const Vec4& va, const Vec4& vb) { return (va.z > vb.x && vb.z > va.x) && (va.w > vb.y && vb.w > va.y); }
+inline bool rects_overlaps(const Vec4& va, const Vec4& vb) { return (va.z > vb.x && vb.z > va.x) && (va.w > vb.y && vb.w > va.y); }
 
 /*
     RGBA
@@ -67,7 +67,7 @@ inline constexpr int COL_G_SHIFT { 8 };
 inline constexpr int COL_B_SHIFT { 16 };
 inline constexpr int COL_A_SHIFT { 24 };
 
-inline uint8_t ColorGetAlpha(uint32_t color) {
+inline uint8_t color_get_alpha(uint32_t color) {
     return ((color >> COL_A_SHIFT) & 0xFF);
 }
 
@@ -103,7 +103,7 @@ struct RGBA {
 
     operator uint8_t*() { return reinterpret_cast<uint8_t*>(this); }
 
-    void ToFloat4(float* col) const {
+    void to_float4(float* col) const {
         col[0] = static_cast<float>(r) / 255.0f;
         col[1] = static_cast<float>(g) / 255.0f;
         col[2] = static_cast<float>(b) / 255.0f;

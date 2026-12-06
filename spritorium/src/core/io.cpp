@@ -8,25 +8,25 @@
 namespace io
 {
 
-    DocumentRecord CreateDocumentRecord(const editor::RefSprite& sprite)
+    DocumentRecord create_document_record(const editor::RefSprite& sprite)
     {
         DocumentRecord r;
-        r.Name = sprite->Name;
-        r.Size = sprite->Size;
+        r.Name = sprite->name;
+        r.Size = sprite->size;
 
-        for (const auto& l : sprite->Layers)
+        for (const auto& l : sprite->layers)
         {
             LayerRecord lr;
-            lr.Name = l->Name;
-            lr.Pixels = l->Image.Pixels;
-            lr.IsHidden = l->IsHidden;
+            lr.Name = l->name;
+            lr.Pixels = l->image.pixels;
+            lr.IsHidden = l->is_hidden;
             r.Layers.push_back(lr);
         }
         
         return r;
     }
 
-    bool WriteDocumentOnDisk(const std::string& filepath, const editor::RefSprite& sprite)
+    bool write_document_on_disk(const std::string& filepath, const editor::RefSprite& sprite)
     {
         auto [data, out] = zpp::bits::data_out();
 
@@ -35,17 +35,17 @@ namespace io
         try
         {
             out(header).or_throw();
-            out(CreateDocumentRecord(sprite)).or_throw();
+            out(create_document_record(sprite)).or_throw();
         }
         catch(std::exception& e) {
-            spto::Warn("Failed WriteDocumentOnDisk: {}", e.what());
+            spto::warn("Failed WriteDocumentOnDisk: {}", e.what());
             return false;
         }
 
         std::ofstream file(filepath, std::ios::out | std::ios::binary);
         if (!file.is_open())
         {
-            spto::Warn("Failed to open file for writing: {}", filepath);
+            spto::warn("Failed to open file for writing: {}", filepath);
             return false;
         }
 
@@ -55,7 +55,7 @@ namespace io
         return true;
     }
 
-    std::variant<bool, DocumentRecord> ReadDocumentFromDisk(const std::string& filepath)
+    std::variant<bool, DocumentRecord> read_document_from_disk(const std::string& filepath)
     {
         std::ifstream file(filepath, std::ios::binary | std::ios::ate);
         std::streamsize size = file.tellg();
@@ -75,7 +75,7 @@ namespace io
             in(r).or_throw();
         }
         catch(std::exception& e) {
-            spto::Warn("Failed ReadDocumentFromDisk: {}", e.what());
+            spto::warn("Failed ReadDocumentFromDisk: {}", e.what());
             return false;
         }
 

@@ -17,24 +17,24 @@ namespace gfx
         FrameBuffer(int width, int height);
         ~FrameBuffer();
 
-        void Resize(const Vec2& size);
+        void resize(const Vec2& size);
 
-        GLuint ID;
-        GLuint TextureID;
-        int Width;
-        int Height;
+        GLuint id;
+        GLuint texture_id;
+        int width;
+        int height;
     };
 
-    void DrawLine(editor::RefLayer layer, Bitmap* brush, const Vec2& pA, const Vec2& pB, RGBA color);
+    void draw_line(editor::RefLayer layer, Bitmap* brush, const Vec2& p_a, const Vec2& p_b, RGBA color);
 
-    void DrawRectangle(editor::RefLayer layer, Bitmap* brush, const Vec2& pA, const Vec2& pB, RGBA color, bool filled = false);
+    void draw_rectangle(editor::RefLayer layer, Bitmap* brush, const Vec2& p_a, const Vec2& p_b, RGBA color, bool filled = false);
 
-    void DrawEllipse(editor::RefLayer layer, Bitmap* brush, const Vec2& pA, const Vec2& pB, RGBA color, bool filled = false);
+    void draw_ellipse(editor::RefLayer layer, Bitmap* brush, const Vec2& p_a, const Vec2& p_b, RGBA color, bool filled = false);
 
-    void DrawFloodFill(editor::RefLayer layer, const Vec2& pos, RGBA color, int tolerance = 0);
+    void draw_flood_fill(editor::RefLayer layer, const Vec2& pos, RGBA color, int tolerance = 0);
 
-    void DrawFill(editor::RefLayer layer, RGBA color);
+    void draw_fill(editor::RefLayer layer, RGBA color);
 
-    void MergeLayer(editor::RefLayer layer_target, editor::RefLayer layer_source, PixelFilterOp filter_op);
+    void merge_layer(editor::RefLayer layer_target, editor::RefLayer layer_source, PixelFilterOp filter_op);
 
 }

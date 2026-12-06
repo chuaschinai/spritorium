@@ -5,22 +5,22 @@
 
 namespace spto
 {
-    void Task_DestroyView::Execute()
+    void TaskDestroyView::execute()
     {
-        const auto it = std::remove_if(g.Views.begin(), g.Views.end(),
+        const auto it = std::remove_if(g_ctx.views.begin(), g_ctx.views.end(),
         [this](const auto& el)
         {
-            return el->Id == Id;
+            return el->id == id;
         });
         
-        if (it == g.Views.end())
+        if (it == g_ctx.views.end())
         {
-            spto::Warn("View with Id: {}, not found to be destroyed!", Id);
+            spto::warn("View with Id: {}, not found to be destroyed!", id);
             return;
         }
 
-        g.Views.erase(it);
-        g.SelectedView = (g.Views.size() > 0 ? g.Views.size() - 1 : -1);
+        g_ctx.views.erase(it);
+        g_ctx.selected_view = (g_ctx.views.size() > 0 ? g_ctx.views.size() - 1 : -1);
     }
 
 }

@@ -11,71 +11,71 @@ namespace editor
         HistoryCommands
     */
 
-    void Command_SpriteDraw::Execute(HistoryCmdType type)
+    void CommandSpriteDraw::execute(HistoryCmdType type)
     {
-        auto const layer = Document->GetLayerById(LayerId);
+        auto const layer = document->get_layer_by_id(layer_id);
 
-        pixel::MakeReplace(&layer->Image, Pos, (type == HistoryCmdType::Undo ? &PrevImage : &NextImage), PixelFilterOp::Passthrough);
+        pixel::make_replace(&layer->image, pos, (type == HistoryCmdType::Undo ? &prev_image : &next_image), PixelFilterOp::Passthrough);
 
-        layer->Dirty.AddFull();
+        layer->dirty.add_full();
     }
 
-    void Command_LayerSelection::Execute(HistoryCmdType type)
+    void CommandLayerSelection::execute(HistoryCmdType type)
     {
-        Document->ActiveLayerIndex = (type == HistoryCmdType::Undo ? PrevIndex : NextIndex);
+        document->active_layer_index = (type == HistoryCmdType::Undo ? prev_index : next_index);
     }
 
-    void Command_LayerStateList::Execute(HistoryCmdType type)
+    void CommandLayerStateList::execute(HistoryCmdType type)
     {
-        Document->Layers = (type == HistoryCmdType::Undo ? PrevList : NextList);
+        document->layers = (type == HistoryCmdType::Undo ? prev_list : next_list);
     }
 
     /*
         HistorySystem
     */
     
-    void HistorySystem::Undo()
+    void HistorySystem::undo()
     {
-        if (UndoStack.empty()) { return; }
+        if (undo_stack.empty()) { return; }
 
-        auto history = std::move(UndoStack.back());
-        UndoStack.pop_back();
+        auto history = std::move(undo_stack.back());
+        undo_stack.pop_back();
         
-        history->Execute(HistoryCmdType::Undo);
+        history->execute(HistoryCmdType::Undo);
 
-        RedoStack.push_back(std::move(history));
+        redo_stack.push_back(std::move(history));
     }
 
-    void HistorySystem::Redo()
+    void HistorySystem::redo()
     {
-        if (RedoStack.empty()) { return; }
+        if (redo_stack.empty()) { return; }
 
-        auto history = std::move(RedoStack.back());
-        RedoStack.pop_back();
+        auto history = std::move(redo_stack.back());
+        redo_stack.pop_back();
         
-        history->Execute(HistoryCmdType::Redo);
+        history->execute(HistoryCmdType::Redo);
 
-        UndoStack.push_back(std::move(history));
+        undo_stack.push_back(std::move(history));
     }
 
-    void HistorySystem::Commit(std::unique_ptr<HistoryCommand> ctx)
+    void HistorySystem::commit(std::unique_ptr<HistoryCommand> ctx)
     {
-        const float data_size = ctx->GetDataSize();
+        const float data_size = ctx->get_data_size();
 
-        UndoStack.push_back(std::move(ctx));
+        undo_stack.push_back(std::move(ctx));
 
-        for (const auto& redo : RedoStack)
+        for (const auto& redo : redo_stack)
         {
-            TotalBytes -= redo->GetDataSize();
+            total_bytes -= redo->get_data_size();
         }
 
-        RedoStack.clear();
+        redo_stack.clear();
 
-        TotalBytes += data_size;
-        while (TotalBytes > MAX_MB_HISTORY_SIZE * 1000000.0f)
+        total_bytes += data_size;
+        while (total_bytes > MAX_MB_HISTORY_SIZE * 1000000.0f)
         {
-            TotalBytes -= UndoStack.front()->GetDataSize();
-            UndoStack.erase(UndoStack.begin());
+            total_bytes -= undo_stack.front()->get_data_size();
+            undo_stack.erase(undo_stack.begin());
         }
     }
 

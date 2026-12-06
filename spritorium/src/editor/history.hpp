@@ -19,72 +19,72 @@ enum class HistoryCmdType { Undo, Redo };
 struct HistoryCommand
 {
     virtual ~HistoryCommand() = default;
-    virtual void Execute(HistoryCmdType type) = 0;
-    virtual float GetDataSize() { return sizeof(*this); }
+    virtual void execute(HistoryCmdType type) = 0;
+    virtual float get_data_size() { return sizeof(*this); }
 };
 
-struct Command_SpriteDraw : public HistoryCommand
+struct CommandSpriteDraw : public HistoryCommand
 {
-    Command_SpriteDraw(Sprite* document, int layer_id, const Vec2& pos, const Bitmap& prev_image, const Bitmap& next_image)
-    : Document(document)
-    , LayerId(layer_id)
-    , Pos(pos)
-    , PrevImage(prev_image)
-    , NextImage(next_image)
+    CommandSpriteDraw(Sprite* document, int layer_id, const Vec2& pos, const Bitmap& prev_image, const Bitmap& next_image)
+    : document(document)
+    , layer_id(layer_id)
+    , pos(pos)
+    , prev_image(prev_image)
+    , next_image(next_image)
     {}
 
-    void Execute(HistoryCmdType type) override;
+    void execute(HistoryCmdType type) override;
 
-    float GetDataSize() override { return static_cast<float>(PrevImage.GetTotalBytes()) * 2.0f; }
+    float get_data_size() override { return static_cast<float>(prev_image.get_total_bytes()) * 2.0f; }
 
-    Sprite* Document;
-    Bitmap PrevImage;
-    Bitmap NextImage;
-    Vec2 Pos;
-    int LayerId;
+    Sprite* document;
+    Bitmap prev_image;
+    Bitmap next_image;
+    Vec2 pos;
+    int layer_id;
 };
 
-struct Command_LayerSelection : public HistoryCommand
+struct CommandLayerSelection : public HistoryCommand
 {
-    Command_LayerSelection(Sprite* document, int prev_index, int next_index)
-    : Document(document)
-    , PrevIndex(prev_index)
-    , NextIndex(next_index)
+    CommandLayerSelection(Sprite* document, int prev_index, int next_index)
+    : document(document)
+    , prev_index(prev_index)
+    , next_index(next_index)
     {}
     
-    void Execute(HistoryCmdType type) override;
+    void execute(HistoryCmdType type) override;
 
-    Sprite* Document;
-    int PrevIndex;
-    int NextIndex;
+    Sprite* document;
+    int prev_index;
+    int next_index;
 };
 
-struct Command_LayerStateList : public HistoryCommand
+struct CommandLayerStateList : public HistoryCommand
 {
-    Command_LayerStateList(Sprite* document, std::vector<RefLayer>& prev_list, std::vector<RefLayer>& next_list)
-    : Document(document)
-    , PrevList(prev_list)
-    , NextList(next_list)
+    CommandLayerStateList(Sprite* document, std::vector<RefLayer>& prev_list, std::vector<RefLayer>& next_list)
+    : document(document)
+    , prev_list(prev_list)
+    , next_list(next_list)
     {}
 
-    void Execute(HistoryCmdType type) override;
+    void execute(HistoryCmdType type) override;
 
-    Sprite* Document;
-    std::vector<RefLayer> PrevList;
-    std::vector<RefLayer> NextList;
+    Sprite* document;
+    std::vector<RefLayer> prev_list;
+    std::vector<RefLayer> next_list;
 };
 
 struct HistorySystem
 {
-    void Undo();
-    void Redo();
-    void Commit(std::unique_ptr<HistoryCommand> ctx);
+    void undo();
+    void redo();
+    void commit(std::unique_ptr<HistoryCommand> ctx);
 
-    float TotalBytes { 0 };
+    float total_bytes { 0 };
 
 private:
-    std::vector<std::unique_ptr<HistoryCommand>> UndoStack;
-    std::vector<std::unique_ptr<HistoryCommand>> RedoStack;
+    std::vector<std::unique_ptr<HistoryCommand>> undo_stack;
+    std::vector<std::unique_ptr<HistoryCommand>> redo_stack;
 };
 
 }

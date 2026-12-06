@@ -17,6 +17,10 @@ uniform vec2 uBrushSize;
 uniform vec2 uBrushPos;
 uniform vec2 uBrushAlignment;
 
+uniform bool uBrushPreviewActive;
+uniform sampler2D uBrushPreviewTex;
+uniform vec2 uBrushPreviewSize;
+
 void main() {
     vec2 tex_uv = uTexSize / uResolution;
     vec2 canvas_offset = uPos / uResolution;
@@ -83,6 +87,18 @@ void main() {
         if (near_edge)
             color = 1.0 - color;
     }
+
+    // if (uBrushPreviewActive)
+    // {
+    //     vec2 b_tex_uv1 = uBrushPreviewSize / (uResolution / uScale);
+    //     vec2 b_uv1 = (TexCoord - canvas_offset) / b_tex_uv1;
+    //     vec4 brush_prev = texture(uBrushPreviewTex, b_uv1);
+    //     if (b_uv1.x < 0.0 || b_uv1.y < 0.0 || b_uv1.x > 1.0 || b_uv1.y > 1.0)
+    //     {
+    //         brush_prev.a = 0.0;
+    //     }
+    //     color = mix(color, brush_prev.rgb, brush_prev.a);
+    // }
 
     FragColor = vec4(color, 1.0);
 }

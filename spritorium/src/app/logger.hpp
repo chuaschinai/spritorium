@@ -4,11 +4,11 @@
 #include <spdlog/sinks/basic_file_sink.h>
 #include <spdlog/sinks/stdout_color_sinks.h>
 
-inline std::shared_ptr<spdlog::logger> OnlyConsoleStdout;
+inline std::shared_ptr<spdlog::logger> g_only_console_stdout;
 
-inline void LoggerInit() {
-    OnlyConsoleStdout = spdlog::stdout_color_st("OnlyConsoleStdout");
-    OnlyConsoleStdout->set_pattern("[%Ss:%ems] [%^%l%$]: %v");
+inline void logger_init() {
+    g_only_console_stdout = spdlog::stdout_color_st("OnlyConsoleStdout");
+    g_only_console_stdout->set_pattern("[%Ss:%ems] [%^%l%$]: %v");
 
     auto console_sink = std::make_shared<spdlog::sinks::wincolor_stdout_sink_st>();
     auto file_sink = std::make_shared<spdlog::sinks::basic_file_sink_st>("logs/log.txt");
@@ -23,17 +23,17 @@ inline void LoggerInit() {
 namespace spto
 {
     template <typename... Args>
-    void Info(spdlog::format_string_t<Args...> fmt, Args &&...args) {
+    void info(spdlog::format_string_t<Args...> fmt, Args &&...args) {
         spdlog::info(fmt, std::forward<Args>(args)...);
     }
 
     template <typename... Args>
-    void Warn(spdlog::format_string_t<Args...> fmt, Args &&...args) {
+    void warn(spdlog::format_string_t<Args...> fmt, Args &&...args) {
         spdlog::warn(fmt, std::forward<Args>(args)...);
     }
 
     template <typename... Args>
-    void Error(spdlog::format_string_t<Args...> fmt, Args &&...args) {
+    void error(spdlog::format_string_t<Args...> fmt, Args &&...args) {
         spdlog::error(fmt, std::forward<Args>(args)...);
     }
 }

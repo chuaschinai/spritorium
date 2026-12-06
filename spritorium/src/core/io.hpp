@@ -34,10 +34,10 @@ namespace io
         std::vector<LayerRecord> Layers;
     };
 
-    DocumentRecord CreateDocumentRecord(const editor::RefSprite& sprite);
+    DocumentRecord create_document_record(const editor::RefSprite& sprite);
 
-    bool WriteDocumentOnDisk(const std::string& filepath, const editor::RefSprite& sprite);
+    bool write_document_on_disk(const std::string& filepath, const editor::RefSprite& sprite);
 
-    std::variant<bool, DocumentRecord> ReadDocumentFromDisk(const std::string& filepath);
+    std::variant<bool, DocumentRecord> read_document_from_disk(const std::string& filepath);
 
 }

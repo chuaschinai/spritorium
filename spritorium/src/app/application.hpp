@@ -8,12 +8,12 @@ struct Application {
     Application();
     ~Application();
 
-    void Run();
+    void run();
 
 private:
-    void Begin();
-    void End();
+    void begin();
+    void end();
 
-    std::chrono::duration<double, std::milli> FpsTarget { FPS_GOAL };
-    std::chrono::time_point<std::chrono::high_resolution_clock> FpsStart;
+    std::chrono::duration<double, std::milli> fps_target { FPS_GOAL };
+    std::chrono::time_point<std::chrono::high_resolution_clock> fps_start;
 };

@@ -9,31 +9,31 @@ namespace app
     // Manage one or multiple views/documents to close
     struct ManagerApplicationCloseRequest
     {
-        std::deque<int> PendingViewIdsToClose;
-        ImGuiWindow* CurrentImGuiWindowToClose;
-        int CurrentViewIdToClose;
-        bool RequestClose;
+        std::deque<int> pending_view_ids_to_close;
+        ImGuiWindow* current_im_gui_window_to_close;
+        int current_view_id_to_close;
+        bool request_close;
 
         ManagerApplicationCloseRequest()
-            : CurrentImGuiWindowToClose(nullptr)
-            , CurrentViewIdToClose(-1)
-            , RequestClose(false)
+            : current_im_gui_window_to_close(nullptr)
+            , current_view_id_to_close(-1)
+            , request_close(false)
         {}
 
-        bool IsEmpty() const { return PendingViewIdsToClose.empty(); }
-        int GetTopId() const { return PendingViewIdsToClose.back(); }
+        bool is_empty() const { return pending_view_ids_to_close.empty(); }
+        int get_top_id() const { return pending_view_ids_to_close.back(); }
 
-        void AddViewIdToClose(int id)
+        void add_view_id_to_close(int id)
         {
-            const auto it = std::ranges::find(PendingViewIdsToClose, id);
-            assert(it == PendingViewIdsToClose.end() && "Already view with same Id on deque!");
-            PendingViewIdsToClose.push_back(id);
+            const auto it = std::ranges::find(pending_view_ids_to_close, id);
+            assert(it == pending_view_ids_to_close.end() && "Already view with same Id on deque!");
+            pending_view_ids_to_close.push_back(id);
         }
 
-        void Cancel()
+        void cancel()
         {
-            RequestClose = false;
-            PendingViewIdsToClose.clear();
+            request_close = false;
+            pending_view_ids_to_close.clear();
         }
     };
 };

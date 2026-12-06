@@ -5,77 +5,77 @@
 #include <imgui.h>
 
 ToolManager::ToolManager()
-    : Color(C_WHITE)
-    , ActiveTool(ToolType::Pencil)
-    , BrushSize(1)
-    , ActiveBrushShape(BrushShape::Square)
-    , PrevBrushSize(1)
-    , SavedPrevBrush(false)
+    : color(C_WHITE)
+    , active_tool(ToolType::Pencil)
+    , brush_size(1)
+    , active_brush_shape(BrushShape::Square)
+    , prev_brush_size(1)
+    , saved_prev_brush(false)
 {
-    NewTool(ToolType::Pencil, std::make_unique<tool::Pencil>());
-    NewTool(ToolType::Eraser, std::make_unique<tool::Eraser>());
-    NewTool(ToolType::Rectangle, std::make_unique<tool::Rectangle>());
-    NewTool(ToolType::Ellipse, std::make_unique<tool::Ellipse>());
-    NewTool(ToolType::Pipette, std::make_unique<tool::Pipette>());
-    NewTool(ToolType::Bucket, std::make_unique<tool::Bucket>());
+    new_tool(ToolType::Pencil, std::make_unique<tool::Pencil>());
+    new_tool(ToolType::Eraser, std::make_unique<tool::Eraser>());
+    new_tool(ToolType::Rectangle, std::make_unique<tool::Rectangle>());
+    new_tool(ToolType::Ellipse, std::make_unique<tool::Ellipse>());
+    new_tool(ToolType::Pipette, std::make_unique<tool::Pipette>());
+    new_tool(ToolType::Bucket, std::make_unique<tool::Bucket>());
 
-    CurrentBrush = CreateBrushCircle(BrushSize, Color);
+    current_brush = create_brush_circle(brush_size, color);
 }
 
-void ToolManager::SetActive(ToolType type)
+void ToolManager::set_active(ToolType type)
 {
-    ActiveTool = type;
+    active_tool = type;
     if (type == ToolType::Pipette || type == ToolType::Bucket)
     {
-        if (!SavedPrevBrush)
+        if (!saved_prev_brush)
         {
-            PrevBrushSize = BrushSize;
-            SavedPrevBrush = true;
+            prev_brush_size = brush_size;
+            saved_prev_brush = true;
         }
-        SetBrushSize(1);
+        set_brush_size(1);
     }
     else {
-        if (SavedPrevBrush)
+        if (saved_prev_brush)
         {
-            SavedPrevBrush = false;
-            SetBrushSize(PrevBrushSize);
+            saved_prev_brush = false;
+            set_brush_size(prev_brush_size);
         }
         else
         {
-            SetBrushSize(BrushSize);
+            set_brush_size(brush_size);
         }
     }
 }
 
-void ToolManager::SetBrushColor(const RGBA& color)
+void ToolManager::set_brush_color(const RGBA& color_in)
 {
-    Color = color;
-    BrushUpdate();
+    color = color_in;
+    brush_update();
 }
 
-ToolBase* ToolManager::GetActiveTool() const
+ToolBase* ToolManager::get_active_tool() const
 {
-    auto it = ToolMap.find(ActiveTool);
-    return (it != ToolMap.end() ? it->second.get() : nullptr);
+    auto it = tool_map.find(active_tool);
+    return (it != tool_map.end() ? it->second.get() : nullptr);
 }
 
-void ToolManager::SetBrushShape(BrushShape shape)
+void ToolManager::set_brush_shape(BrushShape shape)
 {
-    ActiveBrushShape = shape;
+    active_brush_shape = shape;
     switch(shape)
     {
-        case BrushShape::Square: CurrentBrush = CreateBrushSquare(BrushSize, Color); break;
-        case BrushShape::Circle: CurrentBrush = CreateBrushCircle(BrushSize, Color); break;
+        case BrushShape::Square: current_brush = create_brush_square(brush_size, color); break;
+        case BrushShape::Circle: current_brush = create_brush_circle(brush_size, color); break;
     }
 }
 
-void ToolManager::SetBrushSize(int size)
+void ToolManager::set_brush_size(int size)
 {
-    BrushSize = size;
-    BrushUpdate();
+    brush_size = size;
+    brush_update();
 }
 
-void ToolManager::BrushUpdate()
+void ToolManager::brush_update()
 {
-    SetBrushShape(ActiveBrushShape);
+    set_brush_shape(active_brush_shape);
 }

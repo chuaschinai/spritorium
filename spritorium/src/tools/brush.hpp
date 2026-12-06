@@ -10,48 +10,48 @@
 
 struct Brush
 {
-    Vec2 Size;
-    Vec2 Offset;
-    Bitmap Image;
-    gl::Texture Texture;
+    Vec2 size;
+    Vec2 offset;
+    Bitmap image;
+    gl::Texture texture;
 
     Brush(int width, int height)
-        : Image(Vec2(width, height))
-        , Texture(width, height)
-        , Size(width, height)
-        , Offset(width / 2, height / 2)
+        : image(Vec2(width, height))
+        , texture(width, height)
+        , size(width, height)
+        , offset(width / 2, height / 2)
     {}
 
-    uint32_t GetTexture() const { return Texture.ID; }
+    uint32_t get_texture() const { return texture.id; }
 };
 
-inline std::unique_ptr<Brush> CreateBrushSquare(int size, uint32_t color)
+inline std::unique_ptr<Brush> create_brush_square(int size, uint32_t color)
 {
     std::unique_ptr<Brush> brush = std::make_unique<Brush>(size, size);
 
     Bitmap pixel(Vec2(1, 1), { 1 });
 
-    pixel::MakeRectangle(&brush->Image, &pixel, Vec2(), Vec2(size, size), color, true);
+    pixel::make_rectangle(&brush->image, &pixel, Vec2(), Vec2(size, size), color, true);
 
-    gl::TextureUpdate(brush->Texture, brush->Image.Pixels, 0, 0, size, size);
+    gl::texture_update(brush->texture, brush->image.pixels, 0, 0, size, size);
 
     return brush;
 }
 
-inline std::unique_ptr<Brush> CreateBrushCircle(int size, uint32_t color)
+inline std::unique_ptr<Brush> create_brush_circle(int size, uint32_t color)
 {
     if (size == 1)
     {
-        return CreateBrushSquare(size, color);
+        return create_brush_square(size, color);
     }
 
     std::unique_ptr<Brush> brush = std::make_unique<Brush>(size, size);
 
     Bitmap pixel(Vec2(1, 1), { 1 });
 
-    pixel::MakeEllipse(&brush->Image, &pixel, Vec2(), Vec2(size-1, size-1), color, true);
+    pixel::make_ellipse(&brush->image, &pixel, Vec2(), Vec2(size-1, size-1), color, true);
 
-    gl::TextureUpdate(brush->Texture, brush->Image.Pixels, 0, 0, size, size);
+    gl::texture_update(brush->texture, brush->image.pixels, 0, 0, size, size);
 
     return brush;
 }

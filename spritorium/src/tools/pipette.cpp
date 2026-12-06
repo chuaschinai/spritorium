@@ -3,18 +3,18 @@
 namespace tool
 {
 
-    void Pipette::MouseDown(const SpriteContext& ctx, const KeyState& key, RGBA& color)
+    void Pipette::mouse_down(SpriteContext& ctx, const KeyState& key, RGBA& color)
     {
-        const auto sprite = ctx.Sprite.lock();
+        const auto sprite = ctx.sprite.lock();
 
-        if (!sprite || !ctx.Hover) { return; }
+        if (!sprite || !ctx.hover) { return; }
         
-        const size_t size = sprite->Layers.size();
+        const size_t size = sprite->layers.size();
 
         for (int i = size - 1; i >= 0; --i)
         {
-            const auto& layer = sprite->GetLayer(i);
-            const RGBA new_color = layer->GetPixel(ctx.Mouse.x, ctx.Mouse.y);
+            const auto& layer = sprite->get_layer(i);
+            const RGBA new_color = layer->get_pixel(ctx.mouse.x, ctx.mouse.y);
 
             if (new_color.a == 0)
             {

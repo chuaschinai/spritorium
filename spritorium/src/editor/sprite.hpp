@@ -22,34 +22,34 @@ namespace editor
 
     struct Sprite
     {
-        Vec2 Size;
-        HistorySystem History;
-        std::vector<RefLayer> Layers;
-        std::string Name;
-        std::string Filepath;
-        int ActiveLayerIndex;
-        bool IsUnsavedDocument;
+        Vec2 size;
+        HistorySystem history;
+        std::vector<RefLayer> layers;
+        std::string name;
+        std::string filepath;
+        int active_layer_index;
+        bool is_unsaved_document;
 
         Sprite(const std::string name, int width, int height);
         ~Sprite();
 
-        RefLayer CreateLayer(int pos = 0);
-        RefLayer CreateLayerFromBitmap(const std::string& name, const Bitmap& image, bool is_hidden = false);
-        void DeleteLayer(int index);
-        void SelectLayer(int index);
-        RefLayer GetLayer(int index) const { return (index >= 0 && index < Layers.size()) ? Layers[index] : nullptr; }
-        RefLayer GetActiveLayer() const { return GetLayer(ActiveLayerIndex); }
-        RefLayer GetLayerById(int id) const;
+        RefLayer create_layer(int pos = 0);
+        RefLayer create_layer_from_bitmap(const std::string& name_in, const Bitmap& image, bool is_hidden = false);
+        void delete_layer(int index);
+        void select_layer(int index);
+        RefLayer get_layer(int index) const { return (index >= 0 && index < layers.size()) ? layers[index] : nullptr; }
+        RefLayer get_active_layer() const { return get_layer(active_layer_index); }
+        RefLayer get_layer_by_id(int id) const;
 
-        Bitmap CreateBitmapFromLayers(bool color_black_bg = false);
+        Bitmap create_bitmap_from_layers(bool color_black_bg = false);
         // Bitmap* FlattenLayers();
-        RefLayer GetScratchLayer() const { return ScratchLayer; }
-        gfx::FrameBuffer& GetRenderer(RenderType type) const { return *Renderers[static_cast<int>(type)].get(); }
-        void RenderProcess();
+        RefLayer get_scratch_layer() const { return scratch_layer; }
+        gfx::FrameBuffer& get_renderer(RenderType type) const { return *renderers[static_cast<int>(type)].get(); }
+        void render_process();
 
     private:
-        std::unique_ptr<gfx::FrameBuffer> Renderers[MAX_RENDERERS];
-        RefLayer ScratchLayer;
+        std::unique_ptr<gfx::FrameBuffer> renderers[MAX_RENDERERS];
+        RefLayer scratch_layer;
     };
 
 }

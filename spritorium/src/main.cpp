@@ -8,8 +8,8 @@ int main(int argc, char** argv)
     try {
         Application app;
 
-        while (g.IsRunning) {
-            app.Run();
+        while (g_ctx.is_running) {
+            app.run();
         }
         
     } catch(std::exception& e) {

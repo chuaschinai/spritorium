@@ -8,52 +8,52 @@ namespace editor
     {
         DirtyRect()
         {
-            Area.x = MaxSize.x;
-            Area.y = MaxSize.y;
+            area.x = max_size.x;
+            area.y = max_size.y;
         }
         
-        DirtyRect(const Vec2& max_size) : MaxSize(max_size), IsDirty(false)
+        DirtyRect(const Vec2& max_size) : max_size(max_size), is_dirty(false)
         {
-            Area.x = MaxSize.x;
-            Area.y = MaxSize.y;
+            area.x = max_size.x;
+            area.y = max_size.y;
         };
 
-        void AddPoint(Vec2 pos)
+        void add_point(Vec2 pos)
         {
-            if (pos.x > MaxSize.x) { pos.x = MaxSize.x; }
-            if (pos.y > MaxSize.y) { pos.y = MaxSize.y; }
+            if (pos.x > max_size.x) { pos.x = max_size.x; }
+            if (pos.y > max_size.y) { pos.y = max_size.y; }
 
-            Area.x = std::min(Area.x, pos.x);
-            Area.y = std::min(Area.y, pos.y);
-            Area.z = std::max(Area.z, pos.x + 1);
-            Area.w = std::max(Area.w, pos.y + 1);
+            area.x = std::min(area.x, pos.x);
+            area.y = std::min(area.y, pos.y);
+            area.z = std::max(area.z, pos.x + 1);
+            area.w = std::max(area.w, pos.y + 1);
 
-            IsDirty = true;
+            is_dirty = true;
         }
 
-        void AddArea(const Vec4& area)
+        void add_area(const Vec4& area)
         {
-            AddPoint(Vec2(area.x, area.y));
-            AddPoint(Vec2(area.z, area.w));
+            add_point(Vec2(area.x, area.y));
+            add_point(Vec2(area.z, area.w));
         }
 
-        void AddFull()
+        void add_full()
         {
-            Area.x = Area.y = 0;
-            Area.z = MaxSize.x; Area.w = MaxSize.y;
-            IsDirty = true;
+            area.x = area.y = 0;
+            area.z = max_size.x; area.w = max_size.y;
+            is_dirty = true;
         }
 
-        void Clear()
+        void clear()
         {
-            Area.x = MaxSize.x; Area.y = MaxSize.y;
-            Area.z = Area.w = 0;
-            IsDirty = false;
+            area.x = max_size.x; area.y = max_size.y;
+            area.z = area.w = 0;
+            is_dirty = false;
         }
 
-        Vec4 Area;
-        Vec2 MaxSize;
-        bool IsDirty;
+        Vec4 area;
+        Vec2 max_size;
+        bool is_dirty;
     };
 
 }

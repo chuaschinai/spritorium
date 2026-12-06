@@ -7,201 +7,201 @@
 #include "core/bitmap.hpp"
 #include "core/composite.hpp"
 
-static bool PointInRectangle(int px, int py, int width, int height) {
+static bool point_in_rectangle(int px, int py, int width, int height) {
     return (px >= 0 && px < width && py >= 0 && py < height);
 }
 
-void pixel::MakePixel(Bitmap* target, const Vec2& pos, RGBA color)
+void pixel::make_pixel(Bitmap* target, const Vec2& pos, RGBA color)
 {
-    if (!PointInRectangle(pos.x, pos.y, target->Size.x, target->Size.y))
+    if (!point_in_rectangle(pos.x, pos.y, target->size.x, target->size.y))
         return;
 
-    uint32_t* const pixels = target->GetData();
+    uint32_t* const pixels = target->get_data();
 
-    int index = (pos.y * target->Size.x + pos.x);
+    int index = (pos.y * target->size.x + pos.x);
 
-    assert(index < (target->Size.x * target->Size.y) && "Index pixel out of bound");
+    assert(index < (target->size.x * target->size.y) && "Index pixel out of bound");
 
-    PixelFilter(&pixels[index], color, PixelFilterOp::Passthrough);
+    pixel_filter(&pixels[index], color, PixelFilterOp::Passthrough);
 }
 
-void pixel::MakePixelBrush(Bitmap* target, const Vec2& pos, Bitmap* brush, RGBA color)
+void pixel::make_pixel_brush(Bitmap* target, const Vec2& pos, Bitmap* brush, RGBA color)
 {
-    uint32_t* const pixels = target->GetData();
+    uint32_t* const pixels = target->get_data();
 
-    for (int by = 0; by < brush->Size.y; ++by)
+    for (int by = 0; by < brush->size.y; ++by)
     {
-        for (int bx = 0; bx < brush->Size.x; ++bx)
+        for (int bx = 0; bx < brush->size.x; ++bx)
         {
             const Vec2 b_pos(bx, by);
-            if (brush->GetColor(b_pos) == C_BLANK)
+            if (brush->get_color(b_pos) == C_BLANK)
                 continue;
 
             const Vec2 n_pos = pos + b_pos;
-            if (!PointInRectangle(n_pos.x, n_pos.y, target->Size.x, target->Size.y))
+            if (!point_in_rectangle(n_pos.x, n_pos.y, target->size.x, target->size.y))
                 continue;
 
-            const int index = (n_pos.y * target->Size.x + n_pos.x);
+            const int index = (n_pos.y * target->size.x + n_pos.x);
 
-            PixelFilter(&pixels[index], color, PixelFilterOp::Passthrough);
+            pixel_filter(&pixels[index], color, PixelFilterOp::Passthrough);
         }
     }
 }
 
-void pixel::MakeLine(Bitmap* target, Bitmap* brush, Vec2 pA, const Vec2& pB, RGBA color)
+void pixel::make_line(Bitmap* target, Bitmap* brush, Vec2 p_a, const Vec2& p_b, RGBA color)
 {
-    int dx = std::abs(pB.x - pA.x);
-    int sx = pA.x < pB.x ? 1 : -1;
-    int dy = -std::abs(pB.y - pA.y);
-    int sy = pA.y < pB.y ? 1 : -1;
+    int dx = std::abs(p_b.x - p_a.x);
+    int sx = p_a.x < p_b.x ? 1 : -1;
+    int dy = -std::abs(p_b.y - p_a.y);
+    int sy = p_a.y < p_b.y ? 1 : -1;
     int err = dx + dy;
     int e2;
 
-    const Vec2 offset = brush->Size / 2;
+    const Vec2 offset = brush->size / 2;
 
-    uint32_t* const pixels = target->Pixels.data();
+    uint32_t* const pixels = target->pixels.data();
     while (1)
     {
-        MakePixelBrush(target, pA - offset, brush, color);
+        make_pixel_brush(target, p_a - offset, brush, color);
 
-        if (pA.x == pB.x && pA.y == pB.y) break;
+        if (p_a.x == p_b.x && p_a.y == p_b.y) break;
         e2 = 2 * err;
-        if (e2 >= dy) { err += dy; pA.x += sx; }
-        if (e2 <= dx) { err += dx; pA.y += sy; }
+        if (e2 >= dy) { err += dy; p_a.x += sx; }
+        if (e2 <= dx) { err += dx; p_a.y += sy; }
     }
 }
 
-static void MakeRectangleLined(Bitmap* target, Bitmap* brush, const Vec2& pA, const Vec2& pB, RGBA color)
+static void make_rectangle_lined(Bitmap* target, Bitmap* brush, const Vec2& p_a, const Vec2& p_b, RGBA color)
 {
-    const Vec2 r_up(pB.x, pA.y);
-    const Vec2 l_down(pA.x, pB.y);
-    pixel::MakeLine(target, brush, pA, r_up, color);
-    pixel::MakeLine(target, brush, r_up, pB, color);
-    pixel::MakeLine(target, brush, l_down, pB, color);
-    pixel::MakeLine(target, brush, pA, l_down, color);
+    const Vec2 r_up(p_b.x, p_a.y);
+    const Vec2 l_down(p_a.x, p_b.y);
+    pixel::make_line(target, brush, p_a, r_up, color);
+    pixel::make_line(target, brush, r_up, p_b, color);
+    pixel::make_line(target, brush, l_down, p_b, color);
+    pixel::make_line(target, brush, p_a, l_down, color);
 }
 
-static void MakeRectangleFilled(Bitmap* target, const Vec2& pA, const Vec2& pB, RGBA color)
+static void make_rectangle_filled(Bitmap* target, const Vec2& p_a, const Vec2& p_b, RGBA color)
 {
-    int w = pB.x - pA.x;
-    int h = pB.y - pA.y;
+    int w = p_b.x - p_a.x;
+    int h = p_b.y - p_a.y;
 
-    uint32_t* pixels = target->Pixels.data();
+    uint32_t* pixels = target->pixels.data();
     for (int y = 0; y < h; ++y)
     {
-        int py = pA.y + y;
-        if (py < 0 || py > target->Size.y - 1)
+        int py = p_a.y + y;
+        if (py < 0 || py > target->size.y - 1)
             continue;
 
         for (int x = 0; x < w; ++x)
         {
-            int px = pA.x + x;
-            if (px < 0 || px > target->Size.x - 1)
+            int px = p_a.x + x;
+            if (px < 0 || px > target->size.x - 1)
                 continue;
 
-            int index = (py * target->Size.x + px);
-            pixel::PixelFilter(&pixels[index], color, PixelFilterOp::Passthrough);
+            int index = (py * target->size.x + px);
+            pixel::pixel_filter(&pixels[index], color, PixelFilterOp::Passthrough);
         }
     }
 }
 
-void pixel::MakeRectangle(Bitmap* target, Bitmap* brush, const Vec2& pA, const Vec2& pB, RGBA color, bool filled)
+void pixel::make_rectangle(Bitmap* target, Bitmap* brush, const Vec2& p_a, const Vec2& p_b, RGBA color, bool filled)
 {
-    const Vec2 nA = Vec2Min(pA, pB);
-    Vec2 nB = Vec2Max(pA, pB);
+    const Vec2 n_a = vec2_min(p_a, p_b);
+    Vec2 n_b = vec2_max(p_a, p_b);
 
     if (filled)
     {
-        MakeRectangleFilled(target, nA, nB, color);
+        make_rectangle_filled(target, n_a, n_b, color);
     }
 
-    nB -= 1;
-    MakeRectangleLined(target, brush, nA, nB, color);
+    n_b -= 1;
+    make_rectangle_lined(target, brush, n_a, n_b, color);
 }
 
-void pixel::MakeEllipse(Bitmap* target, Bitmap* brush, Vec2 pA, Vec2 pB, RGBA color, bool filled)
+void pixel::make_ellipse(Bitmap* target, Bitmap* brush, Vec2 p_a, Vec2 p_b, RGBA color, bool filled)
 {   
-    int a = abs(pB.x-pA.x), b = abs(pB.y-pA.y), b1 = b&1;
+    int a = abs(p_b.x-p_a.x), b = abs(p_b.y-p_a.y), b1 = b&1;
     long dx = 4*(1-a)*b*b, dy = 4*(b1+1)*a*a;
     long err = dx+dy+b1*a*a, e2;
 
-    if (pA.x > pB.x) { pA.x = pB.x; pB.x += a; }
-    if (pA.y > pB.y) pA.y = pB.y; 
-    pA.y += (b+1)/2; pB.y = pA.y-b1;   
+    if (p_a.x > p_b.x) { p_a.x = p_b.x; p_b.x += a; }
+    if (p_a.y > p_b.y) p_a.y = p_b.y; 
+    p_a.y += (b+1)/2; p_b.y = p_a.y-b1;   
     a *= 8*a; b1 = 8*b*b;
 
-    auto PlotSpan = [&](int xa, int xb, int y)
+    auto plot_span = [&](int xa, int xb, int y)
     {
         if (filled)
         {
             for (int x = xa; x <= xb; x++)
-                MakePixelBrush(target, Vec2(x, y), brush, color);
+                make_pixel_brush(target, Vec2(x, y), brush, color);
         } 
         else {
-            MakePixelBrush(target, Vec2(xa, y), brush, color); // left quadrant
-            MakePixelBrush(target, Vec2(xb, y), brush, color); // right quadrant
+            make_pixel_brush(target, Vec2(xa, y), brush, color); // left quadrant
+            make_pixel_brush(target, Vec2(xb, y), brush, color); // right quadrant
         }
     };
 
     do {
-        PlotSpan(pA.x, pB.x, pA.y); // bottom quadrant
-        PlotSpan(pA.x, pB.x, pB.y); // top quadrant
+        plot_span(p_a.x, p_b.x, p_a.y); // bottom quadrant
+        plot_span(p_a.x, p_b.x, p_b.y); // top quadrant
         e2 = 2*err;
-        if (e2 <= dy) { pA.y++; pB.y--; err += dy += a; }
-        if (e2 >= dx || 2*err > dy) { pA.x++; pB.x--; err += dx += b1; }
-    } while (pA.x <= pB.x);
+        if (e2 <= dy) { p_a.y++; p_b.y--; err += dy += a; }
+        if (e2 >= dx || 2*err > dy) { p_a.x++; p_b.x--; err += dx += b1; }
+    } while (p_a.x <= p_b.x);
 
-    while (pA.y - pB.y < b)
+    while (p_a.y - p_b.y < b)
     {
-        PlotSpan(pA.x-1, pB.x+1, pA.y);
-        PlotSpan(pA.x-1, pB.x+1, pB.y);
-        pA.y++; pB.y--;
+        plot_span(p_a.x-1, p_b.x+1, p_a.y);
+        plot_span(p_a.x-1, p_b.x+1, p_b.y);
+        p_a.y++; p_b.y--;
     }
 }
 
-void pixel::MakeFill(Bitmap* target, RGBA color)
+void pixel::make_fill(Bitmap* target, RGBA color)
 {
-    uint32_t* const pixels = target->GetData();
+    uint32_t* const pixels = target->get_data();
 
-    for (int i = 0; i < target->GetArea(); ++i)
+    for (int i = 0; i < target->get_area(); ++i)
         pixels[i] = color;
 }
 
-void pixel::MakeMerge(Bitmap* target, Bitmap* source, PixelFilterOp filter_op)
+void pixel::make_merge(Bitmap* target, Bitmap* source, PixelFilterOp filter_op)
 {
     /// TODO: impl area
     /// FIX: if source has different size from target
-    for (int y = 0; y < target->Size.y; ++y)
+    for (int y = 0; y < target->size.y; ++y)
     {
-        for (int x = 0; x < target->Size.x; ++x)
+        for (int x = 0; x < target->size.x; ++x)
         {
             const Vec2 pos(x, y);
 
-            uint32_t source_color = source->GetColor(pos);
+            uint32_t source_color = source->get_color(pos);
             if (source_color == C_BLANK) { continue; }
         
-            uint32_t target_color = target->GetColor(pos);
-            uint32_t composed = MakeCompose(target_color, source_color, ComposeOp::SrcOver);
-            PixelFilter(&source_color, composed, filter_op);
-            MakePixel(target, pos, source_color);
+            uint32_t target_color = target->get_color(pos);
+            uint32_t composed = make_compose(target_color, source_color, ComposeOp::SrcOver);
+            pixel_filter(&source_color, composed, filter_op);
+            make_pixel(target, pos, source_color);
         }
     }
 }
 
-void pixel::MakeReplace(Bitmap* target, const Vec2& pos, Bitmap* source, PixelFilterOp filter_op)
+void pixel::make_replace(Bitmap* target, const Vec2& pos, Bitmap* source, PixelFilterOp filter_op)
 {
-    for (int y = 0; y < source->Size.y; ++y)
+    for (int y = 0; y < source->size.y; ++y)
     {
-        for (int x = 0; x < source->Size.x; ++x)
+        for (int x = 0; x < source->size.x; ++x)
         {
             const Vec2 ps_pos(x, y);
             const Vec2 pt_pos = pos + ps_pos;
-            MakePixel(target, pt_pos, source->GetColor(ps_pos));
+            make_pixel(target, pt_pos, source->get_color(ps_pos));
         }
     }
 }
 
-void pixel::PixelFilter(uint32_t* dst, uint32_t src, PixelFilterOp filter_op) {
+void pixel::pixel_filter(uint32_t* dst, uint32_t src, PixelFilterOp filter_op) {
     switch (filter_op) {
         case PixelFilterOp::None:
         case PixelFilterOp::Passthrough: *dst = src; break;

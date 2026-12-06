@@ -6,37 +6,37 @@
 namespace spto
 {
 
-    void Task_LoadDocument::Execute()
+    void TaskLoadDocument::execute()
     {
-        g.CreateSpriteFromDocumentRecord(Record, Filepath);
+        g_ctx.create_sprite_from_document_record(record, filepath);
     }
 
-    void Task_SaveDocument::Execute()
+    void TaskSaveDocument::execute()
     {
-        bool success = io::WriteDocumentOnDisk(Filepath, Document);
+        bool success = io::write_document_on_disk(filepath, document);
         if (success)
         {
-            Document->IsUnsavedDocument = false;
-            Document->Filepath = Filepath;
+            document->is_unsaved_document = false;
+            document->filepath = filepath;
         }
     }
 
-    void Task_DestroyDocument::Execute()
+    void TaskDestroyDocument::execute()
     {
-        const auto it = std::remove(g.Sprites.begin(), g.Sprites.end(), Document);
+        const auto it = std::remove(g_ctx.sprites.begin(), g_ctx.sprites.end(), document);
 
-        if (it == g.Sprites.end())
+        if (it == g_ctx.sprites.end())
         {
-            spto::Warn("Document not found to be destroyed");
+            spto::warn("Document not found to be destroyed");
             return;
         }
 
-        g.Sprites.erase(it);
+        g_ctx.sprites.erase(it);
     }
 
-    void Task_LoadImageFromDisk::Execute()
+    void TaskLoadImageFromDisk::execute()
     {
-        g.CreateSpriteFromBitmaps(Filename, { Image });
+        g_ctx.create_sprite_from_bitmaps(filename, { image });
     }
 
 }

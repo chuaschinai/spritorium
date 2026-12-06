@@ -3,25 +3,25 @@
 namespace tool
 {
 
-    void Bucket::MousePressed(const SpriteContext& ctx, const KeyState& key, RGBA& color)
+    void Bucket::mouse_pressed(SpriteContext& ctx, const KeyState& key, RGBA& color)
     {
-        const auto sprite = ctx.Sprite.lock();
+        const auto sprite = ctx.sprite.lock();
 
-        if (!sprite || !ctx.Hover) { return; }
+        if (!sprite || !ctx.hover) { return; }
 
-        editor::RefLayer layer = sprite->GetActiveLayer();
+        editor::RefLayer layer = sprite->get_active_layer();
 
-        Bitmap copy = layer->Image;
+        Bitmap copy = layer->image;
         
         /// TODO: DrawFlooFill returns the modified area directly
-        gfx::DrawFloodFill(layer, ctx.Mouse, color, 0);
+        gfx::draw_flood_fill(layer, ctx.mouse, color, 0);
 
-        sprite->History.Commit(std::make_unique<editor::Command_SpriteDraw>(
+        sprite->history.commit(std::make_unique<editor::CommandSpriteDraw>(
             sprite.get(),
-            layer->Id,
-            Vec2(layer->Dirty.Area.x, layer->Dirty.Area.y),
-            copy.Crop(layer->Dirty.Area),
-            layer->Image.Crop(layer->Dirty.Area)
+            layer->id,
+            Vec2(layer->dirty.area.x, layer->dirty.area.y),
+            copy.crop(layer->dirty.area),
+            layer->image.crop(layer->dirty.area)
         ));
     }
 

@@ -13,51 +13,51 @@ namespace pixel
         SrcOut
     };
 
-    inline RGBA Composite_SrcOver(RGBA dst, RGBA src) {
-        float srcR = src[0] / 255.0f;
-        float srcG = src[1] / 255.0f;
-        float srcB = src[2] / 255.0f;
-        float srcA = src[3] / 255.0f;
+    inline RGBA composite_src_over(RGBA dst, RGBA src) {
+        float src_r = src[0] / 255.0f;
+        float src_g = src[1] / 255.0f;
+        float src_b = src[2] / 255.0f;
+        float src_a = src[3] / 255.0f;
 
-        float dstR = dst[0] / 255.0f;
-        float dstG = dst[1] / 255.0f;
-        float dstB = dst[2] / 255.0f;
-        float dstA = dst[3] / 255.0f;
+        float dst_r = dst[0] / 255.0f;
+        float dst_g = dst[1] / 255.0f;
+        float dst_b = dst[2] / 255.0f;
+        float dst_a = dst[3] / 255.0f;
 
-        float ma = (1.0f - srcA); // minus alpha
+        float ma = (1.0f - src_a); // minus alpha
 
-        float oa = (srcA + dstA * ma); // out alpha
+        float oa = (src_a + dst_a * ma); // out alpha
         if (oa <= 0.0f) {
             return C_BLANK;
         }
         float inv_oa = 1.0f / oa;
 
         return RGBA(
-            (uint8_t)(((srcA * srcR + dstA * dstR * ma) * inv_oa) * 255.0f + 0.5f),
-            (uint8_t)(((srcA * srcG + dstA * dstG * ma) * inv_oa) * 255.0f + 0.5f),
-            (uint8_t)(((srcA * srcB + dstA * dstB * ma) * inv_oa) * 255.0f + 0.5f),
+            (uint8_t)(((src_a * src_r + dst_a * dst_r * ma) * inv_oa) * 255.0f + 0.5f),
+            (uint8_t)(((src_a * src_g + dst_a * dst_g * ma) * inv_oa) * 255.0f + 0.5f),
+            (uint8_t)(((src_a * src_b + dst_a * dst_b * ma) * inv_oa) * 255.0f + 0.5f),
             (uint8_t)(oa * 255.0f + 0.5f)
         );
     }
 
-    inline RGBA Composite_SrcOut(RGBA dst, RGBA src) {
-        float srcR = src[0] / 255.0f;
-        float srcG = src[1] / 255.0f;
-        float srcB = src[2] / 255.0f;
-        float srcA = src[3] / 255.0f;
+    inline RGBA composite_src_out(RGBA dst, RGBA src) {
+        float src_r = src[0] / 255.0f;
+        float src_g = src[1] / 255.0f;
+        float src_b = src[2] / 255.0f;
+        float src_a = src[3] / 255.0f;
 
-        float dstR = dst[0] / 255.0f;
-        float dstG = dst[1] / 255.0f;
-        float dstB = dst[2] / 255.0f;
-        float dstA = dst[3] / 255.0f;
+        float dst_r = dst[0] / 255.0f;
+        float dst_g = dst[1] / 255.0f;
+        float dst_b = dst[2] / 255.0f;
+        float dst_a = dst[3] / 255.0f;
 
-        float fa = (1.0f - dstA);
+        float fa = (1.0f - dst_a);
 
         return RGBA(
-            (uint8_t)((srcA * srcR * fa) * 255.0f + 0.5f),
-            (uint8_t)((srcA * srcG * fa) * 255.0f + 0.5f),
-            (uint8_t)((srcA * srcB * fa) * 255.0f + 0.5f),
-            (uint8_t)((srcA * fa) * 255.0f + 0.5f)
+            (uint8_t)((src_a * src_r * fa) * 255.0f + 0.5f),
+            (uint8_t)((src_a * src_g * fa) * 255.0f + 0.5f),
+            (uint8_t)((src_a * src_b * fa) * 255.0f + 0.5f),
+            (uint8_t)((src_a * fa) * 255.0f + 0.5f)
         );
     }
 
@@ -75,10 +75,10 @@ namespace pixel
     //     dst[3] = (as * ab + ab * ma) * 255.0f;
     // }
 
-    inline RGBA MakeCompose(RGBA dst, RGBA src, ComposeOp comp) {
+    inline RGBA make_compose(RGBA dst, RGBA src, ComposeOp comp) {
         switch (comp) {
-            case ComposeOp::SrcOver: return Composite_SrcOver(dst, src);
-            case ComposeOp::SrcOut: return Composite_SrcOut(dst, src);
+            case ComposeOp::SrcOver: return composite_src_over(dst, src);
+            case ComposeOp::SrcOut: return composite_src_out(dst, src);
         }
 
         return dst;

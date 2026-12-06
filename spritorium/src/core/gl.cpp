@@ -2,7 +2,7 @@
 
 #include <cassert>
 
-void gl::SetupOpenGLDebugging()
+void gl::setup_open_gl_debugging()
 {
     GLint flags;
     glGetIntegerv(GL_CONTEXT_FLAGS, &flags);
@@ -20,11 +20,11 @@ void gl::SetupOpenGLDebugging()
 }
 
 gl::Texture::Texture(int width, int height)
-    : Width(width)
-    , Height(height)
+    : width(width)
+    , height(height)
 {
-    glGenTextures(1, &ID);
-    glBindTexture(GL_TEXTURE_2D, ID);
+    glGenTextures(1, &id);
+    glBindTexture(GL_TEXTURE_2D, id);
 
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
@@ -37,25 +37,25 @@ gl::Texture::Texture(int width, int height)
 
 gl::Texture::~Texture()
 {
-    glDeleteTextures(1, &ID);
+    glDeleteTextures(1, &id);
 }
 
-void gl::TextureUpdate(gl::Texture& texture, const std::vector<uint32_t>& pixels, int x, int y, int w, int h)
+void gl::texture_update(gl::Texture& texture, const std::vector<uint32_t>& pixels, int x, int y, int w, int h)
 {
-    int index = (y * texture.Width + x);
+    int index = (y * texture.width + x);
 
     assert(index < pixels.size() && "Index out of bounds");
 
-    glBindTexture(GL_TEXTURE_2D, texture.ID);
+    glBindTexture(GL_TEXTURE_2D, texture.id);
 
-    glPixelStorei(GL_UNPACK_ROW_LENGTH, texture.Width);
+    glPixelStorei(GL_UNPACK_ROW_LENGTH, texture.width);
     glTexSubImage2D(GL_TEXTURE_2D, 0, x, y, w, h, GL_RGBA, GL_UNSIGNED_BYTE, &pixels[index]);
     glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
     
     glBindTexture(GL_TEXTURE_2D, 0);
 }
 
-gl::Quad* gl::InitQuad()
+gl::Quad* gl::init_quad()
 {
     Quad* q = new Quad;
 
@@ -92,14 +92,14 @@ gl::Quad* gl::InitQuad()
     return q;
 }
 
-void gl::FreeQuad(Quad* q)
+void gl::free_quad(Quad* q)
 {
     glDeleteBuffers(1, &q->ebo);
     glDeleteBuffers(1, &q->vbo);
     glDeleteVertexArrays(1, &q->vao);
 }
 
-void gl::RenderQuad()
+void gl::render_quad()
 {
     glBindVertexArray(g_quad->vao);
     glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, nullptr);

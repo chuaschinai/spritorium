@@ -8,7 +8,7 @@
 namespace gl
 {
 
-    static void APIENTRY OpenGLDebugCallback(GLenum source, GLenum type, GLuint id, GLenum severity, GLsizei length, const GLchar* message, const void* userParam)
+    static void APIENTRY OpenGLDebugCallback(GLenum source, GLenum type, GLuint id, GLenum severity, GLsizei length, const GLchar* message, const void* user_param)
     {
         if (severity == GL_DEBUG_SEVERITY_NOTIFICATION) return;
 
@@ -49,16 +49,16 @@ namespace gl
         }
     }
 
-    void SetupOpenGLDebugging();
+    void setup_open_gl_debugging();
 
     struct Texture
     {
         Texture(int width, int height);
         ~Texture();
 
-        GLuint ID;
-        int Width;
-        int Height;
+        GLuint id;
+        int width;
+        int height;
     };
 
     struct Quad
@@ -68,16 +68,16 @@ namespace gl
         GLuint ebo;
     };
 
-    inline void FrameBufferBind(GLuint id) { glBindFramebuffer(GL_FRAMEBUFFER, id); }
-    inline void FrameBufferUnbind() { glBindFramebuffer(GL_FRAMEBUFFER, 0); }
+    inline void frame_buffer_bind(GLuint id) { glBindFramebuffer(GL_FRAMEBUFFER, id); }
+    inline void frame_buffer_unbind() { glBindFramebuffer(GL_FRAMEBUFFER, 0); }
 
-    void TextureUpdate(gl::Texture& texture, const std::vector<uint32_t>& pixels, int x, int y, int w, int h);
+    void texture_update(gl::Texture& texture, const std::vector<uint32_t>& pixels, int x, int y, int w, int h);
 
-    void FreeQuad(Quad* q);
-    Quad* InitQuad();
-    void RenderQuad();
+    void free_quad(Quad* q);
+    Quad* init_quad();
+    void render_quad();
 
-    using QuadPtr = std::unique_ptr<Quad, decltype(&FreeQuad)>;
-    inline QuadPtr g_quad(nullptr, FreeQuad);
+    using QuadPtr = std::unique_ptr<Quad, decltype(&free_quad)>;
+    inline QuadPtr g_quad(nullptr, free_quad);
 
 }
